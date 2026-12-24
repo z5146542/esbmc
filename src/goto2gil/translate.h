@@ -79,6 +79,9 @@ private:
   gil::exprt null();
   gil::exprt variable(const symbol2t &symbol);
   gil::exprt operation(const expr2tc &e, bool compound);
+  /// @p from less @p operand, both of @p type
+  gil::exprt
+  subtracted(const BigInt &from, const expr2tc &operand, const type2tc &type);
   gil::exprt moved(const expr2tc &pointer, const expr2tc &index, bool forward);
   gil::exprt both(const expr2tc &first, const expr2tc &second, bool all);
   gil::exprt either(const if2t &choice);

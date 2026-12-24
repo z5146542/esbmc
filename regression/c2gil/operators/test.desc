@@ -1,0 +1,13 @@
+CORE
+main.c
+
+^proc quotient\(a, b\) \{[^}]*"i__binops_div"\(a, b\);
+^proc remainder_\(a, b\) \{[^}]*"i__binops_mod"\(a, b\);
+^proc or_\(a, b\) \{[^}]*"i__binops_bitwiseor"\(a, b\);
+^proc xor_\(a, b\) \{[^}]*"i__binops_bitwisexor"\(a, b\);
+^proc right\(a, b\) \{[^}]*"i__binops_rightshift"\(a, b\);
+^proc right_unsigned\(a, b\) \{[^}]*"i__binops_rightshift"\(a, b\);
+^proc complement\(a\) \{[^}]*"i__binops_sub"\(\{\{ "int32", -1i \}\}, a\);
+^proc complement_unsigned\(a\) \{[^}]*"i__binops_sub"\(\{\{ "uint32", 4294967295i \}\}, a\);
+^proc narrow\(c, i\) \{[^}]*(t\d+) := "i__unops_cast"\("int32", c\);\s*(t\d+) := "i__binops_rightshift"\(\1, i\);\s*(t\d+) := "i__unops_cast"\("uint8", \2\);\s*c := \3;
+CHECK_EXIT 0

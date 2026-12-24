@@ -132,10 +132,17 @@ gil::exprt procedure_translatort::value(const expr2tc &e)
       if (negated >= type.low && negated <= type.high)
         return gil::list({gil::string(type.name), gil::integer(negated)});
     }
-    return call(
-      *runtime::operation(expr2t::sub_id),
-      {gil::list({gil::string(type.name), gil::integer(0)}),
-       convert(value(operand), operand->type, e->type)});
+    return subtracted(0, operand, e->type);
+  }
+
+  case expr2t::bitnot_id:
+  {
+    // ~x is -1 - x, or the maximum minus x for an unsigned type.
+    const c_typet type = type_of(e->type, ns);
+    return subtracted(
+      type.low.is_negative() ? BigInt(-1) : type.high,
+      to_bitnot2t(e).value,
+      e->type);
   }
 
   case expr2t::sideeffect_id:
@@ -153,6 +160,17 @@ gil::exprt procedure_translatort::value(const expr2tc &e)
   default:
     return operation(e, false);
   }
+}
+
+gil::exprt procedure_translatort::subtracted(
+  const BigInt &from,
+  const expr2tc &operand,
+  const type2tc &type)
+{
+  return call(
+    *runtime::operation(expr2t::sub_id),
+    {gil::list({gil::string(type_of(type, ns).name), gil::integer(from)}),
+     convert(value(operand), operand->type, type)});
 }
 
 // The first operand of either is computed always and the second only when it is
@@ -262,7 +280,8 @@ gil::exprt procedure_translatort::operation(const expr2tc &e, bool compound)
   const c_typet right = type_of(b->type, ns);
   const gil::exprt first = value(a);
   gil::exprt second = value(b);
-  if (!(left == right) && !is_shl2t(e))
+  const bool shift = is_shl2t(e) || is_ashr2t(e) || is_lshr2t(e);
+  if (!(left == right) && !shift)
   {
     if (!compound)
       throw refusedt{

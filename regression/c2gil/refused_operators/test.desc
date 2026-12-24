@@ -3,8 +3,4 @@ main.c
 
 main\.c:4: refused \[operation\]
 main\.c:5: refused \[operation\]
-main\.c:6: refused \[operation\]
-main\.c:7: refused \[operation\]
-main\.c:8: refused \[operation\]
-main\.c:9: refused \[operation\]
 CHECK_EXIT 1
