@@ -1,0 +1,6 @@
+CORE
+main.c
+
+^proc f\(\) \{[^}]*(t\d+) := fresh_svar\(\);
+\A(?![\s\S]*undefined;\s*(l\d+:\s*)?return)
+CHECK_EXIT 0

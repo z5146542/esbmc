@@ -1,0 +1,5 @@
+CORE
+main.c
+
+^proc f\(pp\) \{\s*(\(\*[^*]*\*\)\s*)?(t\d+) := "i__load"\(pp, "cap"\);\s*t\d+ := "i__free"\(\2\);\s*(\(\*[^*]*\*\)\s*)?(t\d+) := "i__load"\(pp, "cap"\);\s*t\d+ := "i__free"\(\4\);
+CHECK_EXIT 0
