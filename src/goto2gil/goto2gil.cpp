@@ -66,9 +66,23 @@ gil::programt goto2gilt::translate(const front_end_factst &facts) const
 
   for (const irep_idt &id : reached)
   {
-    program.procs.push_back(
-      procedure_translatort(ns, functions, id, procedures, globals, refusals)
-        .translate());
+    procedure_translatort procedure(
+      ns, functions, id, procedures, globals, refusals);
+    // Only a pointer can tell that it is another variable.
+    const auto [first, last] = facts.jumps_back.equal_range(id);
+    for (auto it = first; it != last; ++it)
+    {
+      const symbolt *variable = ns.lookup(it->second.variable);
+      if (!variable)
+        throw std::logic_error("a variable that the program does not have");
+      if (procedure.in_memory(variable->id))
+        refusals.push_back(
+          {constructt::scope,
+           "a jump back over the declaration of " + variable->name.as_string() +
+             ", which is in memory",
+           it->second.location});
+    }
+    program.procs.push_back(procedure.translate());
     for (const auto &instruction :
          functions.function_map.at(id).body.instructions)
       check_layouts(instruction, facts.misplaced, ns, refusals);

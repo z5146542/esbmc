@@ -1,0 +1,10 @@
+CORE
+main.c
+
+main\.c:12: refused \[scope\]: a jump back over the declaration of a, which is in memory$
+main\.c:12: refused \[scope\]: a jump back over the declaration of x, which is in memory$
+main\.c:18: refused \[scope\]: a jump back over the declaration of x, which is in memory$
+main\.c:20: refused \[scope\]: a jump back over the declaration of a, which is in memory$
+main\.c:20: refused \[scope\]: a jump back over the declaration of x, which is in memory$
+main\.c:32: refused \[scope\]: a jump back over the declaration of in_macro, which is in memory$
+CHECK_EXIT 1

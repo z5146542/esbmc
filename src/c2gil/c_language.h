@@ -37,6 +37,7 @@ private:
   /// By the place of the type's definition
   std::multimap<std::string, layoutt> layouts;
   std::map<irep_idt, bool> globals;
+  std::multimap<irep_idt, front_end_factst::jump_backt> jumps_back;
 };
 
 languaget *new_c2gil_language();

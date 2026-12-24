@@ -15,6 +15,7 @@ CC_DIAGNOSTIC_POP()
 #include <util/symtab/context.h>
 
 #include <algorithm>
+#include <memory>
 
 namespace
 {
@@ -246,12 +247,14 @@ public:
     const clang::ASTContext &context,
     std::multimap<irep_idt, refusalt> &refusals,
     std::multimap<std::string, layoutt> &layouts,
-    std::map<irep_idt, bool> &globals)
+    std::map<irep_idt, bool> &globals,
+    std::multimap<irep_idt, front_end_factst::jump_backt> &jumps_back)
     : context(context),
       sources(context.getSourceManager()),
       refusals(refusals),
       layouts(layouts),
-      globals(globals)
+      globals(globals),
+      jumps_back(jumps_back)
   {
   }
 
@@ -261,8 +264,34 @@ public:
     const irep_idt outer = id;
     id = name(function);
     const bool go_on = RecursiveASTVisitor::TraverseFunctionDecl(function);
+    if (function->isThisDeclarationADefinition())
+      find_jumps_back();
     id = outer;
     return go_on;
+  }
+
+  // The two statements that a variable can be declared in
+  bool TraverseCompoundStmt(clang::CompoundStmt *block)
+  {
+    return in_block(
+      [&] { return RecursiveASTVisitor::TraverseCompoundStmt(block); });
+  }
+
+  bool TraverseForStmt(clang::ForStmt *loop)
+  {
+    return in_block([&] { return RecursiveASTVisitor::TraverseForStmt(loop); });
+  }
+
+  bool VisitLabelStmt(clang::LabelStmt *label)
+  {
+    labels[label->getDecl()] = ++position;
+    return true;
+  }
+
+  bool VisitGotoStmt(clang::GotoStmt *jump)
+  {
+    jumps.push_back({jump, ++position});
+    return true;
   }
 
   // A variable outside any function has its initial value for itself.
@@ -308,6 +337,11 @@ public:
       refuse(
         {constructt::attribute, "a variable that each thread has for itself"},
         variable->getLocation());
+    // An array whose size is computed here is another one after a jump back.
+    if (
+      variable->isLocalVarDecl() && variable->hasLocalStorage() &&
+      !context.getAsVariableArrayType(variable->getType()))
+      variables.push_back({variable, ++position, blocks.back()});
     return true;
   }
 
@@ -449,8 +483,63 @@ private:
   std::multimap<irep_idt, refusalt> &refusals;
   std::multimap<std::string, layoutt> &layouts;
   std::map<irep_idt, bool> &globals;
+  std::multimap<irep_idt, front_end_factst::jump_backt> &jumps_back;
   /// The function, or the variable outside one, that is gone through, or empty
   irep_idt id;
+
+  // Of the function that is gone through, in the order of its text
+  struct blockt
+  {
+    unsigned first, last;
+  };
+  struct variablet
+  {
+    const clang::VarDecl *variable;
+    unsigned position;
+    std::shared_ptr<blockt> block;
+  };
+  struct jumpt
+  {
+    const clang::GotoStmt *jump;
+    unsigned position;
+  };
+  unsigned position = 0;
+  std::vector<std::shared_ptr<blockt>> blocks;
+  std::vector<variablet> variables;
+  std::vector<jumpt> jumps;
+  std::map<const clang::LabelDecl *, unsigned> labels;
+
+  template <typename traverset>
+  bool in_block(const traverset &traverse)
+  {
+    blocks.push_back(std::make_shared<blockt>(blockt{++position, 0}));
+    const bool go_on = traverse();
+    blocks.back()->last = ++position;
+    blocks.pop_back();
+    return go_on;
+  }
+
+  // C17 6.2.4p6: a variable lives until its block ends, wherever in the block
+  // it is declared.
+  void find_jumps_back()
+  {
+    for (const jumpt &jump : jumps)
+      for (const variablet &variable : variables)
+      {
+        const unsigned label = labels.at(jump.jump->getLabel());
+        if (
+          variable.block->first < label && label < variable.position &&
+          variable.position < jump.position &&
+          jump.position < variable.block->last)
+          jumps_back.emplace(
+            id,
+            front_end_factst::jump_backt{
+              name(variable.variable), location(jump.jump->getGotoLoc())});
+      }
+    variables.clear();
+    jumps.clear();
+    labels.clear();
+  }
 
   /// The front end's name for a function or a variable
   static irep_idt name(const clang::Decl *declaration)
@@ -485,8 +574,7 @@ private:
           where);
   }
 
-  // What is outside a function and a variable counts as main()'s.
-  void refuse(const refusedt &refused, clang::SourceLocation where)
+  locationt location(clang::SourceLocation where) const
   {
     const clang::PresumedLoc at = sources.getPresumedLoc(where);
     locationt location;
@@ -495,9 +583,15 @@ private:
       location.set_file(at.getFilename());
       location.set_line(at.getLine());
     }
+    return location;
+  }
+
+  // What is outside a function and a variable counts as main()'s.
+  void refuse(const refusedt &refused, clang::SourceLocation where)
+  {
     refusals.emplace(
       id.empty() ? irep_idt("c:@F@main") : id,
-      refusalt{refused.construct, refused.detail, location});
+      refusalt{refused.construct, refused.detail, location(where)});
   }
 };
 } // namespace
@@ -506,7 +600,8 @@ bool c2gil_languaget::parse(const std::string &path)
 {
   if (clang_c_languaget::parse(path))
     return true;
-  left_out_visitort(AST->getASTContext(), refusals, layouts, globals)
+  left_out_visitort(
+    AST->getASTContext(), refusals, layouts, globals, jumps_back)
     .TraverseDecl(AST->getASTContext().getTranslationUnitDecl());
   return false;
 }
@@ -516,6 +611,7 @@ front_end_factst c2gil_languaget::facts(const contextt &context) const
   front_end_factst facts;
   facts.left_out = refusals;
   facts.globals = globals;
+  facts.jumps_back = jumps_back;
   const namespacet ns(context);
   context.foreach_operand([&](const symbolt &symbol) {
     const typet &type = symbol.get_type();

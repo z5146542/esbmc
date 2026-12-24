@@ -1,0 +1,5 @@
+CORE
+main.c
+
+^proc jumps\(
+CHECK_EXIT 0

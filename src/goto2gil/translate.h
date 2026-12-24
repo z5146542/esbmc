@@ -38,6 +38,11 @@ public:
   /// its initial value and calls @p main.
   gil::proct start(const irep_idt &main);
 
+  bool in_memory(const irep_idt &variable) const
+  {
+    return locals.in_memory(variable);
+  }
+
 private:
   using instructiont = goto_programt::instructiont;
 

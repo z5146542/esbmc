@@ -21,6 +21,15 @@ struct front_end_factst
   /// The variables that are not a function's own, and whether each is
   /// constant. The program does not say it of a structure.
   std::map<irep_idt, bool> globals;
+  /// A jump back over the declaration of a variable, inside its block
+  struct jump_backt
+  {
+    irep_idt variable;
+    locationt location;
+  };
+  /// The jumps back, by the function that has them. The variable is the same
+  /// one after the jump, and the program ends it and makes another.
+  std::multimap<irep_idt, jump_backt> jumps_back;
 };
 
 /// Translates a GOTO program of CHERI C, compiled for pure capabilities, to
