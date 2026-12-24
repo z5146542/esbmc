@@ -1,6 +1,7 @@
 CORE
 main.c
 
+\A#begin_init_data\n\[\{"loc": "\$loc_string", "kind": "var", "name": "string"\},\n \{"loc": "\$loc_string_2", "kind": "var", "name": "string_2"\},\n \{"loc": "\$loc_string_3", "kind": "var", "name": "string_3"\}\]\n#end_init_data\n
 (t\d+) := "i__global_make"\(\$loc_string, \{\{ "uint64", 3i \}\}\);\n\s+(t\d+) := "i__unops_cast"\(1i, \1\);\n\s+t\d+ := "i__store"\(\2, \{\{ "uint8", 97i \}\}\);\n\s+(t\d+) := "i__binops_add"\(\2, \{\{ "int64", 1i \}\}\);\n\s+t\d+ := "i__store"\(\3, \{\{ "uint8", 98i \}\}\);\n\s+t\d+ := "i__global_finish"\(\$loc_string\);
 "i__global_make"\(\$loc_string_2, \{\{ "uint64", 6i \}\}\);
 "i__global_make"\(\$loc_string_3, \{\{ "uint64", 12i \}\}\);
