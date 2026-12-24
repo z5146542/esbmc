@@ -1,0 +1,10 @@
+CORE
+main.c
+
+main\.c:16: refused \[undefined-function\]
+main\.c:17: refused \[undefined-function\]
+main\.c:18: refused \[undefined-function\]
+main\.c:19: refused \[undefined-function\]
+main\.c:20: refused \[undefined-function\]
+\A(?![\s\S]*main\.c:(13|14|15):)
+CHECK_EXIT 1

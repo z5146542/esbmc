@@ -1,0 +1,9 @@
+CORE
+main.c
+
+main\.c:3: refused \[qualifier\]
+main\.c:9: refused \[qualifier\]
+main\.c:12: refused \[qualifier\]
+main\.c:13: refused \[qualifier\]
+\A(?![\s\S]*main\.c:(7|8):)
+CHECK_EXIT 1

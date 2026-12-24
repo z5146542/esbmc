@@ -147,10 +147,10 @@ std::vector<irep_idt> functions_to_translate(
         refusals.push_back(
           {constructt::exit, "a call of exit()", instruction.location});
       else if (!runtime::function(name))
-        refusals.push_back(
-          {constructt::undefined_function,
-           name + "() has no body, and the runtime has no procedure for it",
-           instruction.location});
+      {
+        const refusedt r = undefined_function(name);
+        refusals.push_back({r.construct, r.detail, instruction.location});
+      }
     }
   }
   return order;

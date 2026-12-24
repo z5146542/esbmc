@@ -6,8 +6,6 @@ const char *construct_name(constructt construct)
   {
   case constructt::array:
     return "array";
-  case constructt::assembly:
-    return "assembly";
   case constructt::assume_false:
     return "assume-false";
   case constructt::attribute:
@@ -46,6 +44,8 @@ const char *construct_name(constructt construct)
     return "qualifier";
   case constructt::scope:
     return "scope";
+  case constructt::statement:
+    return "statement";
   case constructt::string_literal:
     return "string-literal";
   case constructt::structure:
@@ -56,6 +56,13 @@ const char *construct_name(constructt construct)
     return "variadic-function";
   }
   throw std::logic_error("unknown construct");
+}
+
+refusedt undefined_function(const std::string &name)
+{
+  return {
+    constructt::undefined_function,
+    name + "() has no body, and the runtime has no procedure for it"};
 }
 
 std::string refusalt::text() const

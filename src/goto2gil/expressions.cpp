@@ -460,6 +460,8 @@ procedure_translatort::placet
 procedure_translatort::member(const placet &of, const irep_idt &name)
 {
   const type2tc type = ns.follow(of.type);
+  if (!is_structure(type, ns))
+    throw refusedt{constructt::expression, "a member of no structure"};
   const gil::exprt start = address(of);
   const BigInt bits = member_offset_bits(type, name, &ns);
   if (!(bits % 8).is_zero())

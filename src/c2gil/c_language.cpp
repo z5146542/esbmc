@@ -1,14 +1,15 @@
 #include <util/base/compiler_defs.h>
 CC_DIAGNOSTIC_PUSH()
 CC_DIAGNOSTIC_IGNORE_LLVM_CHECKS()
+#include <clang/AST/Attr.h>
 #include <clang/AST/RecordLayout.h>
 #include <clang/AST/RecursiveASTVisitor.h>
-#include <clang/Basic/Builtins.h>
 #include <clang/Frontend/ASTUnit.h>
 #include <clang/Index/USRGeneration.h>
 CC_DIAGNOSTIC_POP()
 
 #include <c2gil/c_language.h>
+#include <goto2gil/runtime.h>
 #include <util/expr/type_byte_size.h>
 #include <util/irep/migrate.h>
 #include <util/symtab/context.h>
@@ -45,6 +46,199 @@ bool same(
   return type_byte_size(migrated, &ns) == layout.bytes;
 }
 
+// The lists of what the front end is known to keep, or to leave out without a
+// change to what a program computes. Anything else is refused.
+
+/// @p of is the declaration that has it, or null for a statement.
+bool is_kept(const clang::Attr &attribute, const clang::Decl *of)
+{
+  switch (attribute.getKind())
+  {
+  // For the compiler's warnings, its choice of what to inline and the names of
+  // its built-in functions.
+  case clang::attr::AlwaysInline:
+  case clang::attr::Builtin:
+  case clang::attr::Deprecated:
+  case clang::attr::EnumExtensibility:
+  case clang::attr::FallThrough:
+  case clang::attr::FlagEnum:
+  case clang::attr::Format:
+  case clang::attr::NoInline:
+  case clang::attr::Unused:
+  case clang::attr::WarnUnusedResult:
+  // C has no exceptions.
+  case clang::attr::NoThrow:
+  // It widens bounds that are never narrowed to a member here.
+  case clang::attr::CHERISubobjectBoundsUseRemainingSize:
+    return true;
+
+  // Promises. If the program breaks one of its own, C has an error, and nothing
+  // would report it; the runtime keeps those of the C library.
+  case clang::attr::AllocAlign:
+  case clang::attr::AllocSize:
+  case clang::attr::C11NoReturn:
+  case clang::attr::Const:
+  case clang::attr::Pure:
+  case clang::attr::Restrict:
+  {
+    const auto *function = llvm::dyn_cast_or_null<clang::FunctionDecl>(of);
+    return attribute.isImplicit() || (function && !function->hasBody());
+  }
+
+  // A type's layout is compared with clang's. A variable's block is aligned for
+  // every type, and no program can ask for more of its address.
+  case clang::attr::Aligned:
+    return of &&
+           llvm::isa<clang::RecordDecl, clang::FieldDecl, clang::VarDecl>(of);
+  case clang::attr::Packed:
+    return of && llvm::isa<clang::RecordDecl, clang::FieldDecl>(of);
+
+  default:
+    return false;
+  }
+}
+
+bool is_kept(clang::QualType type)
+{
+  type = type.getCanonicalType();
+  while (true)
+  {
+    clang::Qualifiers others = type.getQualifiers();
+    others.removeCVRQualifiers();
+    if (!others.empty() || type->isAtomicType())
+      return false;
+    if (type->isPointerType())
+      type = type->getPointeeType();
+    else if (type->isArrayType())
+      type = type->castAsArrayTypeUnsafe()->getElementType();
+    else
+      return true;
+  }
+}
+
+bool is_kept(const clang::Stmt &statement)
+{
+  using clang::Stmt;
+  switch (statement.getStmtClass())
+  {
+  case Stmt::ArraySubscriptExprClass:
+  case Stmt::AttributedStmtClass:
+  case Stmt::BinaryOperatorClass:
+  case Stmt::BreakStmtClass:
+  case Stmt::CallExprClass:
+  case Stmt::CaseStmtClass:
+  case Stmt::CharacterLiteralClass:
+  case Stmt::CompoundAssignOperatorClass:
+  case Stmt::CompoundLiteralExprClass:
+  case Stmt::CompoundStmtClass:
+  case Stmt::ConditionalOperatorClass:
+  case Stmt::ConstantExprClass:
+  case Stmt::ContinueStmtClass:
+  case Stmt::DeclRefExprClass:
+  case Stmt::DeclStmtClass:
+  case Stmt::DefaultStmtClass:
+  case Stmt::DesignatedInitExprClass:
+  case Stmt::DoStmtClass:
+  case Stmt::FloatingLiteralClass:
+  case Stmt::ForStmtClass:
+  case Stmt::GotoStmtClass:
+  case Stmt::IfStmtClass:
+  case Stmt::ImplicitValueInitExprClass:
+  case Stmt::InitListExprClass:
+  case Stmt::IntegerLiteralClass:
+  case Stmt::LabelStmtClass:
+  case Stmt::MemberExprClass:
+  case Stmt::NullStmtClass:
+  case Stmt::OffsetOfExprClass:
+  case Stmt::ParenExprClass:
+  case Stmt::PredefinedExprClass:
+  case Stmt::ReturnStmtClass:
+  case Stmt::StringLiteralClass:
+  case Stmt::SwitchStmtClass:
+  case Stmt::UnaryExprOrTypeTraitExprClass:
+  case Stmt::WhileStmtClass:
+    return true;
+
+  case Stmt::UnaryOperatorClass:
+    switch (llvm::cast<clang::UnaryOperator>(statement).getOpcode())
+    {
+    case clang::UO_AddrOf:
+    case clang::UO_Deref:
+    case clang::UO_Extension:
+    case clang::UO_LNot:
+    case clang::UO_Minus:
+    case clang::UO_Not:
+    case clang::UO_Plus:
+    case clang::UO_PostDec:
+    case clang::UO_PostInc:
+    case clang::UO_PreDec:
+    case clang::UO_PreInc:
+      return true;
+    default:
+      return false;
+    }
+
+  case Stmt::CStyleCastExprClass:
+  case Stmt::ImplicitCastExprClass:
+    switch (llvm::cast<clang::CastExpr>(statement).getCastKind())
+    {
+    case clang::CK_ArrayToPointerDecay:
+    case clang::CK_BitCast:
+    case clang::CK_BuiltinFnToFnPtr:
+    case clang::CK_FloatingCast:
+    case clang::CK_FloatingToBoolean:
+    case clang::CK_FloatingToIntegral:
+    case clang::CK_FunctionToPointerDecay:
+    case clang::CK_IntegralCast:
+    case clang::CK_IntegralToBoolean:
+    case clang::CK_IntegralToFloating:
+    case clang::CK_IntegralToPointer:
+    case clang::CK_LValueToRValue:
+    case clang::CK_NoOp:
+    case clang::CK_NullToPointer:
+    case clang::CK_PointerToBoolean:
+    case clang::CK_PointerToIntegral:
+    case clang::CK_ToVoid:
+      return true;
+    default:
+      return false;
+    }
+
+  default:
+    return false;
+  }
+}
+
+/// A function without a body whose calls the front end answers by itself, and
+/// rightly: a failed assertion, an assumption of the program's author, an input
+bool is_answered(const clang::FunctionDecl &function)
+{
+  const llvm::StringRef name = function.getName();
+  return name == "__assert" || name == "__ESBMC_assume" ||
+         name == "__VERIFIER_assume" ||
+         ((name.startswith("nondet_") ||
+           name.startswith("__VERIFIER_nondet_")) &&
+          function.getNumParams() == 0);
+}
+
+/// Whether a function of the program's own has an empty body and a name that
+/// the front end gives a meaning. It does not see such a body, and does not
+/// call it.
+bool is_replaced(const clang::FunctionDecl &function)
+{
+  const clang::FunctionDecl *definition = function.getDefinition();
+  if (!definition)
+    return false;
+  const auto *body =
+    llvm::dyn_cast_or_null<clang::CompoundStmt>(definition->getBody());
+  const llvm::StringRef name = function.getName();
+  return body && body->body_empty() &&
+         (function.getBuiltinID() || name.startswith("__") ||
+          name.startswith("nondet_") || name == "assert" ||
+          name == "reach_error" || name == "set_unexpected");
+}
+
+/// Goes through clang's tree for what is on none of the lists
 class left_out_visitort : public clang::RecursiveASTVisitor<left_out_visitort>
 {
 public:
@@ -61,24 +255,73 @@ public:
 
   bool TraverseFunctionDecl(clang::FunctionDecl *function)
   {
+    // One function can declare another in its body.
+    const irep_idt outer = id;
     llvm::SmallString<128> usr;
     clang::index::generateUSRForDecl(function, usr);
     id = usr.str().str();
-    return RecursiveASTVisitor::TraverseFunctionDecl(function);
+    const bool go_on = RecursiveASTVisitor::TraverseFunctionDecl(function);
+    id = outer;
+    return go_on;
+  }
+
+  // No instruction comes from an expression outside a function, but for the
+  // initial value of a global variable, and those have no translation yet.
+  bool TraverseStmt(clang::Stmt *statement, DataRecursionQueue *queue = nullptr)
+  {
+    return id.empty() || RecursiveASTVisitor::TraverseStmt(statement, queue);
+  }
+
+  bool TraverseStaticAssertDecl(clang::StaticAssertDecl *)
+  {
+    return true;
   }
 
   bool VisitFunctionDecl(clang::FunctionDecl *function)
   {
+    if (!function->isThisDeclarationADefinition())
+      return true;
+    const clang::FunctionDecl &latest = *function->getMostRecentDecl();
     if (
-      function->hasAttr<clang::ConstructorAttr>() ||
-      function->hasAttr<clang::DestructorAttr>())
-    {
-      id = "c:@F@main";
+      latest.hasAttr<clang::ConstructorAttr>() ||
+      latest.hasAttr<clang::DestructorAttr>())
+      id = "c:@F@main"; // it runs without a call
+    attributes(latest, function->getLocation());
+    return true;
+  }
+
+  bool VisitDecl(clang::Decl *declaration)
+  {
+    // The attributes of these two are looked at where they are used.
+    const auto *variable = llvm::dyn_cast<clang::VarDecl>(declaration);
+    if (
+      !llvm::isa<clang::FunctionDecl>(declaration) &&
+      !(variable && variable->hasGlobalStorage()))
+      attributes(*declaration, declaration->getLocation());
+    return true;
+  }
+
+  bool VisitDeclRefExpr(clang::DeclRefExpr *use)
+  {
+    const clang::ValueDecl *used = use->getDecl();
+    const auto *variable = llvm::dyn_cast<clang::VarDecl>(used);
+    if (variable && variable->hasGlobalStorage())
+      attributes(*variable->getMostRecentDecl(), use->getLocation());
+    const auto *function = llvm::dyn_cast<clang::FunctionDecl>(used);
+    if (!function)
+      return true;
+    const std::string name = function->getName().str();
+    if (is_replaced(*function))
       refuse(
-        constructt::attribute,
-        "a function that runs before or after main()",
-        function->getLocation());
-    }
+        {constructt::undefined_function, name + "() has an empty body"},
+        use->getLocation());
+    if (function->hasBody())
+      return true;
+    attributes(*function->getMostRecentDecl(), use->getLocation());
+    if (
+      !is_answered(*function) && name != runtime::exit_name &&
+      !runtime::function(name))
+      refuse(undefined_function(name), use->getLocation());
     return true;
   }
 
@@ -106,25 +349,37 @@ public:
     return true;
   }
 
-  bool VisitVarDecl(clang::VarDecl *variable)
+  bool VisitStmt(clang::Stmt *statement)
   {
-    if (variable->hasAttr<clang::CleanupAttr>())
-      refuse(
-        constructt::attribute,
-        "a call at the end of a variable's scope",
-        variable->getLocation());
-    if (variable->hasLocalStorage() && variable->hasAttr<clang::AsmLabelAttr>())
-      refuse(
-        constructt::assembly,
-        "a variable in a register of the machine",
-        variable->getLocation());
+    if (
+      const auto *attributed = llvm::dyn_cast<clang::AttributedStmt>(statement))
+      attributes(attributed->getAttrs(), nullptr, attributed->getBeginLoc());
+    if (is_kept(*statement))
+      return true;
+    std::string name = statement->getStmtClassName();
+    if (const auto *unary = llvm::dyn_cast<clang::UnaryOperator>(statement))
+      name += " " + unary->getOpcodeStr(unary->getOpcode()).str();
+    if (const auto *cast = llvm::dyn_cast<clang::CastExpr>(statement))
+      name += std::string(" of kind ") + cast->getCastKindName();
+    refuse(
+      {constructt::statement, "clang's " + name}, statement->getBeginLoc());
     return true;
   }
 
-  bool VisitAsmStmt(clang::AsmStmt *statement)
+  bool VisitExpr(clang::Expr *e)
+  {
+    if (!is_kept(e->getType()))
+      refuse(
+        {constructt::qualifier,
+         "a qualifier of a type but const, volatile and restrict"},
+        e->getBeginLoc());
+    return true;
+  }
+
+  bool VisitAttributedTypeLoc(clang::AttributedTypeLoc type)
   {
     refuse(
-      constructt::assembly, "a statement in assembly", statement->getAsmLoc());
+      {constructt::attribute, "an attribute of a type"}, type.getBeginLoc());
     return true;
   }
 
@@ -134,7 +389,7 @@ public:
     const auto *field =
       llvm::dyn_cast<clang::FieldDecl>(member->getMemberDecl());
     if (field && field->isBitField())
-      refuse(constructt::bit_field, "a bit-field", member->getMemberLoc());
+      refuse({constructt::bit_field, "a bit-field"}, member->getMemberLoc());
     return true;
   }
 
@@ -146,31 +401,10 @@ public:
         if (field->isBitField())
         {
           refuse(
-            constructt::bit_field,
-            "an initial value for a bit-field",
+            {constructt::bit_field, "an initial value for a bit-field"},
             list->getBeginLoc());
           break;
         }
-    return true;
-  }
-
-  bool VisitCallExpr(clang::CallExpr *call)
-  {
-    // The front end drops the path on which the condition is false, where C
-    // has an error.
-    if (call->getBuiltinCallee() == clang::Builtin::BI__builtin_assume)
-      refuse(
-        constructt::assume_false, "__builtin_assume()", call->getBeginLoc());
-    return true;
-  }
-
-  bool VisitCastExpr(clang::CastExpr *cast)
-  {
-    if (narrows(cast->getType()) && !narrows(cast->getSubExpr()->getType()))
-      refuse(
-        constructt::qualifier,
-        "__cheri_input or __cheri_output",
-        cast->getBeginLoc());
     return true;
   }
 
@@ -179,20 +413,30 @@ private:
   const clang::SourceManager &sources;
   std::multimap<irep_idt, refusalt> &refusals;
   std::multimap<std::string, layoutt> &layouts;
+  /// The function that is gone through, or empty outside one
   irep_idt id;
 
-  static bool narrows(clang::QualType type)
+  void attributes(const clang::Decl &of, clang::SourceLocation where)
   {
-    const clang::QualType pointee = type->getPointeeType();
-    return !pointee.isNull() &&
-           (pointee.getCanonicalType().getQualifiers().hasInput() ||
-            pointee.getCanonicalType().getQualifiers().hasOutput());
+    if (of.hasAttrs())
+      attributes(of.getAttrs(), &of, where);
   }
 
-  void refuse(
-    constructt construct,
-    const std::string &detail,
+  void attributes(
+    llvm::ArrayRef<const clang::Attr *> all,
+    const clang::Decl *of,
     clang::SourceLocation where)
+  {
+    for (const clang::Attr *attribute : all)
+      if (!is_kept(*attribute, of))
+        refuse(
+          {constructt::attribute,
+           std::string("the attribute ") + attribute->getSpelling()},
+          where);
+  }
+
+  // A type outside a function counts as main()'s.
+  void refuse(const refusedt &refused, clang::SourceLocation where)
   {
     const clang::PresumedLoc at = sources.getPresumedLoc(where);
     locationt location;
@@ -201,7 +445,9 @@ private:
       location.set_file(at.getFilename());
       location.set_line(at.getLine());
     }
-    refusals.emplace(id, refusalt{construct, detail, location});
+    refusals.emplace(
+      id.empty() ? irep_idt("c:@F@main") : id,
+      refusalt{refused.construct, refused.detail, location});
   }
 };
 } // namespace

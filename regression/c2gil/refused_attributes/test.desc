@@ -1,0 +1,11 @@
+CORE
+main.c
+
+main\.c:1: refused \[attribute\]: the attribute weak
+main\.c:5: refused \[attribute\]: the attribute const
+main\.c:15: refused \[attribute\]: the attribute aligned
+main\.c:19: refused \[attribute\]: the attribute packed
+main\.c:23: refused \[attribute\]: the attribute unroll
+main\.c:26: refused \[attribute\]: the attribute alias
+\A(?![\s\S]*main\.c:(9|11|24):)
+CHECK_EXIT 1

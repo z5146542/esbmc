@@ -12,7 +12,6 @@
 enum class constructt
 {
   array,
-  assembly,
   assume_false,
   attribute,
   bit_field,
@@ -32,6 +31,7 @@ enum class constructt
   output,
   qualifier,
   scope,
+  statement,
   string_literal,
   structure,
   undefined_function,
@@ -58,6 +58,9 @@ struct refusedt
   constructt construct;
   std::string detail;
 };
+
+/// For a function without a body that the runtime does not have either
+refusedt undefined_function(const std::string &name);
 
 /// The translation's failure, with every refusal and not only the first
 class goto2gil_unsupported : public std::runtime_error
