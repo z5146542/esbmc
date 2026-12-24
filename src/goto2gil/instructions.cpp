@@ -106,20 +106,19 @@ void procedure_translatort::refusing_at(
 gil::proct procedure_translatort::translate()
 {
   const auto &body = function.body.instructions;
-  refusing_at(body.front().location, [this] { parameters(); });
+  locationt here = body.front().location;
+  refusing_at(here, [this] { parameters(); });
   for (auto it = body.begin(); it != body.end(); ++it)
   {
     // A return can jump to the end where no jump of the program does.
     if (it->is_target() || it->is_end_function())
       put_label(names.label_of(&*it));
-    const unsigned at =
-      std::strtoul(it->location.get_line().as_string().c_str(), nullptr, 10);
-    if (at)
-      line = at;
+    if (!it->location.get_line().empty())
+      here = it->location;
+    line = std::strtoul(here.get_line().as_string().c_str(), nullptr, 10);
     auto next = std::next(it);
-    refusing_at(it->location, [&] {
-      translate(*it, next == body.end() ? nullptr : &*next);
-    });
+    refusing_at(
+      here, [&] { translate(*it, next == body.end() ? nullptr : &*next); });
   }
   return std::move(proc);
 }

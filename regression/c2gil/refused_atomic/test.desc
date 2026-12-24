@@ -1,0 +1,6 @@
+CORE
+main.c
+
+main\.c:4: refused \[instruction\]
+\A(?![\s\S]*^refused)
+CHECK_EXIT 1
