@@ -1,6 +1,8 @@
 #include <goto2gil/translate.h>
 #include <irep2/irep2_utils.h>
 
+#include <cassert>
+
 gil::exprt procedure_translatort::null()
 {
   const std::string result = names.temporary();
@@ -99,9 +101,7 @@ gil::exprt procedure_translatort::value(const expr2tc &e)
       is_constant_string2t(to_index2t(object).source_value))
       throw refusedt{constructt::string_literal, "a string literal"};
     const placet at = place(object);
-    if (!at.in_memory)
-      throw refusedt{
-        constructt::address_of_local, "the address of a local variable"};
+    assert(at.in_memory);
     return at.where;
   }
 
@@ -296,16 +296,14 @@ procedure_translatort::placet procedure_translatort::place(const expr2tc &e)
   switch (e->expr_id)
   {
   case expr2t::symbol_id:
-    return {false, variable(to_symbol2t(e)), e->type};
+    return {
+      locals.in_memory(to_symbol2t(e).thename),
+      variable(to_symbol2t(e)),
+      e->type};
   case expr2t::dereference_id:
     return {true, value(to_dereference2t(e).value), e->type};
   case expr2t::index_id:
-  {
-    const index2t &index = to_index2t(e);
-    if (!is_pointer_type(index.source_value))
-      throw refusedt{constructt::array, "an array's element"};
-    return {true, moved(index.source_value, index.index, true), e->type};
-  }
+    throw refusedt{constructt::array, "an array's element"};
   case expr2t::member_id:
     throw refusedt{constructt::structure, "a member of a structure"};
   default:

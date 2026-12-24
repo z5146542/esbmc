@@ -6,8 +6,6 @@ const char *construct_name(constructt construct)
 {
   switch (construct)
   {
-  case constructt::address_of_local:
-    return "address-of-local";
   case constructt::array:
     return "array";
   case constructt::assume_false:
@@ -40,6 +38,8 @@ const char *construct_name(constructt construct)
     return "operation";
   case constructt::output:
     return "output";
+  case constructt::scope:
+    return "scope";
   case constructt::string_literal:
     return "string-literal";
   case constructt::structure:

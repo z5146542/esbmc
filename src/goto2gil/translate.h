@@ -2,6 +2,7 @@
 #define ESBMC_GOTO2GIL_TRANSLATE_H
 
 #include <goto2gil/gil.h>
+#include <goto2gil/locals.h>
 #include <goto2gil/names.h>
 #include <goto2gil/refusal.h>
 #include <goto2gil/runtime.h>
@@ -46,11 +47,15 @@ private:
   const goto_functiont &function;
   procedure_namest &procedures;
   std::vector<refusalt> &refusals;
+  localst locals;
   local_namest names;
   gil::proct proc;
 
   std::vector<std::string> pending_labels;
   unsigned line = 0;
+
+  template <typename F>
+  void refusing_at(const locationt &location, F &&translate);
 
   // Commands
   gil::commandt &add(gil::commandt::kindt kind);
@@ -64,6 +69,9 @@ private:
   void jump(const std::string &label);
   /// The next command gets @p label
   void put_label(const std::string &label);
+  /// A block for a local variable, which the GIL variable then points to
+  void allocate(const irep_idt &variable, const type2tc &type);
+  void release(const irep_idt &variable);
 
   // expressions.cpp
   gil::exprt value(const expr2tc &e);
@@ -89,6 +97,7 @@ private:
 
   // instructions.cpp
   void translate(const instructiont &i, const instructiont *next);
+  void parameters();
   void assignment(const code_assign2t &assign);
   void function_call(const code_function_call2t &call);
   void runtime_call(

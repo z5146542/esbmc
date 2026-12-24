@@ -11,7 +11,6 @@
 /// these by its name (construct_name()) and its line, not for a text.
 enum class constructt
 {
-  address_of_local,
   array,
   assume_false,
   bit_field,
@@ -28,6 +27,7 @@ enum class constructt
   no_main,
   operation,
   output,
+  scope,
   string_literal,
   structure,
   undefined_function,

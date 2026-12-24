@@ -25,6 +25,8 @@ extern const runtime_proct cast;          // (type or pointee's size, value)
 extern const runtime_proct value_of_bool; // (GIL boolean): 0 or 1, an int
 extern const runtime_proct bool_of_value; // (integer): a GIL boolean
 extern const runtime_proct address;       // (capability)
+extern const runtime_proct allocate;      // (bytes)
+extern const runtime_proct release;       // (capability)
 
 /// The memory action that gives NULL, the only one a program names
 extern const char *const null_action;

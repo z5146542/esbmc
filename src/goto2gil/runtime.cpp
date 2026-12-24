@@ -10,6 +10,8 @@ const runtime_proct cast = {"i__unops_cast", 2};
 const runtime_proct value_of_bool = {"i__value_of_bool", 1};
 const runtime_proct bool_of_value = {"i__bool_of_value", 1};
 const runtime_proct address = {"i__cheri_address_get", 1};
+const runtime_proct allocate = {"i__malloc", 1};
+const runtime_proct release = {"i__free", 1, true};
 
 const char *const null_action = "NULL";
 const char *const exit_name = "gil_exit";
@@ -36,8 +38,8 @@ const std::map<expr2t::expr_ids, runtime_proct> operations = {
   {expr2t::greaterthanequal_id, {"i__binops_cmp_geq", 2}}};
 
 const std::map<std::string, runtime_proct> functions = {
-  {"gil_malloc", {"i__malloc", 1}},
-  {"gil_free", {"i__free", 1, true}},
+  {"gil_malloc", allocate},
+  {"gil_free", release},
   {"gil_realloc", {"realloc", 2}},
   {"gil_trap", {"i__trap", 0}},
   {"abort", {"abort", 0}},

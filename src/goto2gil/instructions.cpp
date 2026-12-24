@@ -1,5 +1,6 @@
 #include <goto2gil/translate.h>
 #include <irep2/irep2_utils.h>
+#include <util/expr/type_byte_size.h>
 
 #include <cassert>
 #include <cstdlib>
@@ -15,6 +16,7 @@ procedure_translatort::procedure_translatort(
     function(functions.function_map.at(id)),
     procedures(procedures),
     refusals(refusals),
+    locals(function, refusals),
     names(ns)
 {
   proc.name = procedures(id);
@@ -72,13 +74,39 @@ void procedure_translatort::put_label(const std::string &label)
   pending_labels.push_back(label);
 }
 
+void procedure_translatort::allocate(
+  const irep_idt &variable,
+  const type2tc &type)
+{
+  const gil::exprt size =
+    gil::list({gil::string("uint64"), gil::integer(type_byte_size(type, &ns))});
+  assign(names.variable(variable), call(runtime::allocate, {size}));
+}
+
+void procedure_translatort::release(const irep_idt &variable)
+{
+  call(runtime::release, {gil::variable(names.variable(variable))});
+}
+
+template <typename F>
+void procedure_translatort::refusing_at(
+  const locationt &location,
+  F &&translate)
+{
+  try
+  {
+    translate();
+  }
+  catch (const refusedt &r)
+  {
+    refusals.push_back({r.construct, r.detail, location});
+  }
+}
+
 gil::proct procedure_translatort::translate()
 {
-  for (const irep_idt &name : to_code_type(function.type).argument_names)
-    proc.parameters.push_back(
-      name.empty() ? names.temporary() : names.variable(name));
-
   const auto &body = function.body.instructions;
+  refusing_at(body.front().location, [this] { parameters(); });
   for (auto it = body.begin(); it != body.end(); ++it)
   {
     // A return can jump to the end where no jump of the program does.
@@ -89,16 +117,31 @@ gil::proct procedure_translatort::translate()
     if (at)
       line = at;
     auto next = std::next(it);
-    try
-    {
+    refusing_at(it->location, [&] {
       translate(*it, next == body.end() ? nullptr : &*next);
-    }
-    catch (const refusedt &r)
-    {
-      refusals.push_back({r.construct, r.detail, it->location});
-    }
+    });
   }
   return std::move(proc);
+}
+
+void procedure_translatort::parameters()
+{
+  const code_type2t &type = to_code_type(function.type);
+  for (const irep_idt &name : type.argument_names)
+    proc.parameters.push_back(
+      name.empty() ? names.temporary() : names.variable(name));
+
+  for (std::size_t i = 0; i < type.argument_names.size(); ++i)
+  {
+    const irep_idt &name = type.argument_names[i];
+    if (!locals.in_memory(name))
+      continue;
+    const gil::exprt variable = gil::variable(proc.parameters[i]);
+    const std::string argument = names.temporary();
+    assign(argument, variable);
+    allocate(name, type.arguments[i]);
+    write({true, variable, type.arguments[i]}, gil::variable(argument));
+  }
 }
 
 void procedure_translatort::translate(
@@ -109,14 +152,21 @@ void procedure_translatort::translate(
   {
   case SKIP:
   case LOCATION:
+    return;
+
   case DEAD:
+    if (locals.live_at(i).count(to_code_dead2t(i.code).value))
+      release(to_code_dead2t(i.code).value);
     return;
 
   case DECL:
   {
     const code_decl2t &decl = to_code_decl2t(i.code);
     type_of(decl.type, ns);
-    assign(names.variable(decl.value), gil::undefined());
+    if (locals.in_memory(decl.value))
+      allocate(decl.value, decl.type);
+    else
+      assign(names.variable(decl.value), gil::undefined());
     return;
   }
 
@@ -184,6 +234,11 @@ void procedure_translatort::translate(
             operand->type,
             to_code_type(function.type).ret_type));
 
+    // The front end marks the end of the scopes that other jumps leave, but not
+    // of those that a return does.
+    for (const irep_idt &variable : locals.live_at(i))
+      release(variable);
+
     const instructiont &end = function.body.instructions.back();
     const bool ends =
       next && (next == &end || (next->is_goto() && is_true(next->guard) &&
@@ -196,6 +251,9 @@ void procedure_translatort::translate(
   case END_FUNCTION:
     if (is_empty_type(to_code_type(function.type).ret_type))
       assign("ret", gil::undefined());
+    for (const irep_idt &name : to_code_type(function.type).argument_names)
+      if (locals.in_memory(name))
+        release(name);
     add(gil::commandt::kindt::return_);
     return;
 

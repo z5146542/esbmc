@@ -1,0 +1,8 @@
+CORE
+main.c
+
+^proc leave\(n\) \{(?:(?!\};)[\s\S])*\(\* line 11 \*\)\s*l\d+:\s*t\d+ := "i__free"\(b\);\s*goto l\d+;
+^proc leave\(n\) \{(?:(?!\};)[\s\S])*\(\* line 13 \*\)\s*l\d+:\s*(t\d+) := "i__load"\(b, "int32"\);\s*ret := \1;\s*t\d+ := "i__free"\(a\);\s*t\d+ := "i__free"\(b\);\s*goto l\d+;
+^proc leave\(n\) \{(?:(?!\};)[\s\S])*\(\* line 15 \*\)\s*l\d+:\s*t\d+ := "i__free"\(b\);\s*goto l\d+;
+^proc leave\(n\) \{(?:(?!\};)[\s\S])*\(\* line 19 \*\)\s*l\d+:\s*skip;\s*l\d+:\s*ret := \{\{ "int32", 0i \}\};\s*t\d+ := "i__free"\(a\);\s*goto (l\d+);[^:]*\1:\s*return\s*\};
+CHECK_EXIT 0
