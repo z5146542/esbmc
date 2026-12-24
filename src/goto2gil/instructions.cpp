@@ -81,7 +81,8 @@ gil::proct procedure_translatort::translate()
   const auto &body = function.body.instructions;
   for (auto it = body.begin(); it != body.end(); ++it)
   {
-    if (it->is_target())
+    // A return can jump to the end where no jump of the program does.
+    if (it->is_target() || it->is_end_function())
       put_label(names.label_of(&*it));
     const unsigned at =
       std::strtoul(it->location.get_line().as_string().c_str(), nullptr, 10);
