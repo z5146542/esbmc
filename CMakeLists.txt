@@ -20,7 +20,7 @@ project(ESBMC
 # The only default solver available is smtlib
 set(ESBMC_AVAILABLE_SOLVERS "smtlib")
 
-set(MIN_SUPPORTED_LLVM_VERSION_MAJOR 18)
+set(MIN_SUPPORTED_LLVM_VERSION_MAJOR 17)
 set(MAX_SUPPORTED_LLVM_VERSION_MAJOR 22)
 
 #################################

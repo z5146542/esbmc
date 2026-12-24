@@ -710,7 +710,7 @@ void clang_c_languaget::set_language_version()
     config.language.c_std = c_stdt::c26;
   else if (ls.isC23())
     config.language.c_std = c_stdt::c23;
-#elif LLVM_VERSION_MAJOR >= 17
+#elif LLVM_VERSION_MAJOR >= 18
   if (ls.isC23())
     config.language.c_std = c_stdt::c23;
 #else
