@@ -1,0 +1,6 @@
+CORE
+main.c
+
+"i__cheri_perms_and"\(x, \{\{ "uint64", 4i \}\}\);
+"i__cheri_perms_get"\(p\);
+CHECK_EXIT 0

@@ -56,6 +56,8 @@ const std::map<std::string, runtime_proct> functions = {
   {"__builtin_cheri_bounds_set_exact", {"i__cheri_bounds_set_exact", 2}},
   {"__builtin_cheri_length_get", {"i__cheri_length_get", 1}},
   {"__builtin_cheri_offset_get", {"i__cheri_offset_get", 1}},
+  {"__builtin_cheri_perms_and", {"i__cheri_perms_and", 2}},
+  {"__builtin_cheri_perms_get", {"i__cheri_perms_get", 1}},
   {"__builtin_cheri_tag_clear", {"i__cheri_tag_clear", 1}},
   {"__builtin_cheri_tag_get", {"i__cheri_tag_get", 1}},
   // A declaration of the program's own: whether one permission is there, by
