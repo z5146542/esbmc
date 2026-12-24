@@ -1,0 +1,5 @@
+CORE
+main.c
+
+"memset"\(x, \{\{ "int32", 97i \}\}, \{\{ "uint64", 4i \}\}\);
+CHECK_EXIT 0

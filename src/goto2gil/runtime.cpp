@@ -50,6 +50,7 @@ const std::map<std::string, runtime_proct> functions = {
   {"calloc", {"calloc", 2}},
   {"memcpy", copy},
   {"memmove", {"i__memmove", 3}},
+  {"memset", {"memset", 3}},
   {"strcmp", {"strcmp", 2}},
   {"strcpy", {"strcpy", 2}},
   {"strlen", {"strlen", 1}},
