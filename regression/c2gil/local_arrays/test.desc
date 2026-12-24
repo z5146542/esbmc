@@ -1,8 +1,8 @@
 CORE
 main.c
 
-(t\d+) := "i__malloc"\(\{\{ "uint64", 12i \}\}\);\n\s+a := \1;\n\s+(t\d+) := "i__unops_cast"\(4i, a\);\n\s+t\d+ := "i__store"\(\2, \{\{ "int32", 7i \}\}\);\n\s+(t\d+) := "i__binops_add"\(\2, \{\{ "int64", 1i \}\}\);\n\s+t\d+ := "i__store"\(\3, \{\{ "int32", 8i \}\}\);\n\s+(t\d+) := "i__binops_add"\(\2, \{\{ "int64", 2i \}\}\);\n\s+t\d+ := "i__store"\(\4, \{\{ "int32", 0i \}\}\);
-"i__store"\(t\d+, \{\{ "uint8", 120i \}\}\);\n[^\n]*\n\s+t\d+ := "i__store"\(t\d+, \{\{ "uint8", 0i \}\}\);
+(t\d+) := "i__malloc"\(\{\{ "uint64", 12i \}\}\);\n\s+a := \1;\n\s+(t\d+) := "i__unops_cast"\(4i, a\);\n\s+t\d+ := "i__store"\(\2, \{\{ "int32", 7i \}\}, "int32"\);\n\s+(t\d+) := "i__binops_add"\(\2, \{\{ "int64", 1i \}\}\);\n\s+t\d+ := "i__store"\(\3, \{\{ "int32", 8i \}\}, "int32"\);\n\s+(t\d+) := "i__binops_add"\(\2, \{\{ "int64", 2i \}\}\);\n\s+t\d+ := "i__store"\(\4, \{\{ "int32", 0i \}\}, "int32"\);
+"i__store"\(t\d+, \{\{ "uint8", 120i \}\}, "uint8"\);\n[^\n]*\n\s+t\d+ := "i__store"\(t\d+, \{\{ "uint8", 0i \}\}, "uint8"\);
 \(\* line 9 \*\)\n\s+(t\d+) := "i__malloc"\(\{\{ "uint64", 24i \}\}\);\n\s+m := \1;\n\s+\(\* line 10
 (t\d+) := "i__unops_cast"\(12i, m\);\n\s+(t\d+) := "i__unops_cast"\("int64", i\);\n\s+(t\d+) := "i__binops_add"\(\1, \2\);\n\s+(t\d+) := "i__unops_cast"\(4i, \3\);\n\s+(t\d+) := "i__binops_add"\(\4, \{\{ "int64", 2i \}\}\);
 "first"\(a\)

@@ -1,0 +1,16 @@
+CORE
+main.c
+
+\(\* line 4 \*\)\n[^*]*"i__store"\([^;]*, "int32"\);
+proc parameter\([^*]*"i__store"\([^;]*, "uint16"\);
+\(\* line 16 \*\)\n[^*]*"i__store"\([^;]*, \{\{ "int32", 0i \}\}, "int32"\);[^*]*"i__store"\([^;]*, "cap"\);
+\(\* line 21 \*\)\n[^*]*"i__store"\(t\d+, unset, "int32"\);
+\(\* line 22 \*\)\n[^*]*"i__store"\([^;]*, "cap"\);
+\(\* line 23 \*\)\n[^*]*"i__store"\([^;]*, "uint8"\);
+\(\* line 24 \*\)\n[^*]*"i__store"\([^;]*, "uint32"\);
+\(\* line 25 \*\)\n[^*]*"i__store"\([^;]*, "int32"\);
+\(\* line 26 \*\)\n[^*]*"i__store"\([^;]*, "uint8"\);
+\(\* line 27 \*\)\n[^*]*"i__store"\([^;]*, "int64"\);
+\(\* line 28 \*\)\n[^*]*"i__store"\([^;]*, "int16"\);[^*]*"i__store"\([^;]*, "int16"\);
+\(\* line 29 \*\)\n[^*]*"i__store"\([^;]*, "int16"\);
+CHECK_EXIT 0

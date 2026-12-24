@@ -5,7 +5,7 @@
 namespace runtime
 {
 const runtime_proct load = {"i__load", 2};
-const runtime_proct store = {"i__store", 2};
+const runtime_proct store = {"i__store", 3};
 const runtime_proct cast = {"i__unops_cast", 2};
 const runtime_proct value_of_bool = {"i__value_of_bool", 1};
 const runtime_proct bool_of_value = {"i__bool_of_value", 1};

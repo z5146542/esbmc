@@ -373,7 +373,7 @@ void procedure_translatort::write(const placet &to, const gil::exprt &value)
     assign(to.where.text, value);
     return;
   }
-  // The runtime stores at the size that the value's own type has.
+  // The type goes with the value, since an undefined value has none of its own.
   const c_typet type = type_of(to.type, ns);
   if (type.kind == c_typet::kindt::none)
     throw refusedt{constructt::expression, "a store of no type"};
@@ -382,7 +382,8 @@ void procedure_translatort::write(const placet &to, const gil::exprt &value)
     {to.where,
      type.stored == type.name
        ? value
-       : call(runtime::cast, {gil::string(type.stored), value})});
+       : call(runtime::cast, {gil::string(type.stored), value}),
+     gil::string(type.stored)});
 }
 
 // a * b leaves an unsigned type if a is more than its maximum divided by b.

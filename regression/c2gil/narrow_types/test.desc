@@ -2,7 +2,7 @@ CORE
 main.c
 
 "i__load"\(c, "uint8"\);
-(t\d+) := "i__unops_cast"\("uint8", t\d+\);\s*t\d+ := "i__store"\(b, \1\);
+(t\d+) := "i__unops_cast"\("uint8", t\d+\);\s*t\d+ := "i__store"\(b, \1, "uint8"\);
 (t\d+) := "i__load"\(b, "uint8"\);\s*t\d+ := "i__unops_cast"\("int32", \1\);
-(t\d+) := "i__binops_add"\((t\d+), \{\{ "int32", 1i \}\}\);\s*(t\d+) := "i__unops_cast"\("uint8", \1\);\s*t\d+ := "i__store"\(c, \3\);
+(t\d+) := "i__binops_add"\((t\d+), \{\{ "int32", 1i \}\}\);\s*(t\d+) := "i__unops_cast"\("uint8", \1\);\s*t\d+ := "i__store"\(c, \3, "uint8"\);
 CHECK_EXIT 0

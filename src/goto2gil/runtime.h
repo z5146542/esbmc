@@ -20,7 +20,7 @@ struct runtime_proct
 namespace runtime
 {
 extern const runtime_proct load;          // (address, type)
-extern const runtime_proct store;         // (address, value)
+extern const runtime_proct store;         // (address, value, type)
 extern const runtime_proct cast;          // (type or pointee's size, value)
 extern const runtime_proct value_of_bool; // (GIL boolean): 0 or 1, an int
 extern const runtime_proct bool_of_value; // (integer): a GIL boolean

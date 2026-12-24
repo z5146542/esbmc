@@ -2,6 +2,6 @@ CORE
 main.c
 
 \A#begin_init_data\n\[\{"loc": "\$loc_given", "kind": "var", "name": "given"\},\n \{"loc": "\$loc_zero", "kind": "var", "name": "zero"\},\n \{"loc": "\$loc_later", "kind": "var", "name": "later"\}\]\n#end_init_data\nimport 
-proc main\(\) \{\n\s+\(\* line 2 \*\)\n\s+(t\d+) := "i__global_make"\(\$loc_given, \{\{ "uint64", 4i \}\}\);\n\s+t\d+ := "i__store"\(\1, \{\{ "int32", 5i \}\}\);\n\s+t\d+ := "i__global_finish"\(\$loc_given\);\n\s+\(\* line 1 \*\)\n\s+t\d+ := "i__global_make"\(\$loc_zero, \{\{ "uint64", 4i \}\}\);\n\s+t\d+ := "i__global_finish"\(\$loc_zero\);[\s\S]*?\n\s+ret := "main_2"\(\);\n\s+return\n\};
-proc main_2\(\) \{\n\s+\(\* line 11 \*\)\n\s+(t\d+) := "i__global"\(\$loc_given, \{\{ "uint64", 4i \}\}, false\);\n\s+(t\d+) := "i__load"\(\1, "int32"\);\n\s+(t\d+) := "twice"\(\2\);\n\s+(t\d+) := "i__global"\(\$loc_given, \{\{ "uint64", 4i \}\}, false\);\n\s+t\d+ := "i__store"\(\4, \3\);
+proc main\(\) \{\n\s+\(\* line 2 \*\)\n\s+(t\d+) := "i__global_make"\(\$loc_given, \{\{ "uint64", 4i \}\}\);\n\s+t\d+ := "i__store"\(\1, \{\{ "int32", 5i \}\}, "int32"\);\n\s+t\d+ := "i__global_finish"\(\$loc_given\);\n\s+\(\* line 1 \*\)\n\s+t\d+ := "i__global_make"\(\$loc_zero, \{\{ "uint64", 4i \}\}\);\n\s+t\d+ := "i__global_finish"\(\$loc_zero\);[\s\S]*?\n\s+ret := "main_2"\(\);\n\s+return\n\};
+proc main_2\(\) \{\n\s+\(\* line 11 \*\)\n\s+(t\d+) := "i__global"\(\$loc_given, \{\{ "uint64", 4i \}\}, false\);\n\s+(t\d+) := "i__load"\(\1, "int32"\);\n\s+(t\d+) := "twice"\(\2\);\n\s+(t\d+) := "i__global"\(\$loc_given, \{\{ "uint64", 4i \}\}, false\);\n\s+t\d+ := "i__store"\(\4, \3, "int32"\);
 CHECK_EXIT 0

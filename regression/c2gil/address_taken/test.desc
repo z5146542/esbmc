@@ -1,7 +1,7 @@
 CORE
 main.c
 
-^proc parameter\(x\) \{[^}]*?(t\d+) := x;\s*(t\d+) := "i__malloc"\(\{\{ "uint64", 4i \}\}\);\s*x := \2;\s*t\d+ := "i__store"\(x, \1\);
+^proc parameter\(x\) \{[^}]*?(t\d+) := x;\s*(t\d+) := "i__malloc"\(\{\{ "uint64", 4i \}\}\);\s*x := \2;\s*t\d+ := "i__store"\(x, \1, "int32"\);
 ^proc parameter\(x\) \{(?:(?!\};)[\s\S])*ret := t\d+;\s*goto (l\d+);[^:]*\1:\s*t\d+ := "i__free"\(x\);\s*return\s*\};
 ^proc through_pointer\(p, y\) \{(?:(?!i__malloc|\};)[\s\S])*\};
 ^proc main\(\) \{[^}]*"i__malloc"\(\{\{ "uint64", 4i \}\}\);\s*x := t\d+;\s*y := undefined;
