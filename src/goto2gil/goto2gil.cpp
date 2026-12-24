@@ -35,7 +35,8 @@ goto2gilt::goto2gilt(const namespacet &ns, const goto_functionst &functions)
 {
 }
 
-gil::programt goto2gilt::translate() const
+gil::programt
+goto2gilt::translate(const std::multimap<irep_idt, refusalt> &left_out) const
 {
   std::vector<refusalt> refusals;
   gil::programt program;
@@ -43,9 +44,14 @@ gil::programt goto2gilt::translate() const
 
   procedure_namest procedures(ns);
   for (const irep_idt &id : functions_to_translate(functions, ns, refusals))
+  {
     program.procs.push_back(
       procedure_translatort(ns, functions, id, procedures, refusals)
         .translate());
+    const auto [first, last] = left_out.equal_range(id);
+    for (auto it = first; it != last; ++it)
+      refusals.push_back(it->second);
+  }
 
   if (!refusals.empty())
     throw goto2gil_unsupported(in_source_order(refusals));

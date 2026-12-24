@@ -1,0 +1,11 @@
+CORE
+main.c
+
+main\.c:3: refused \[attribute\]
+main\.c:17: refused \[qualifier\]
+main\.c:18: refused \[attribute\]
+main\.c:19: refused \[assembly\]
+main\.c:20: refused \[assembly\]
+main\.c:21: refused \[assume-false\]
+\A(?![\s\S]*main\.c:12:)
+CHECK_EXIT 1

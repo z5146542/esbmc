@@ -8,8 +8,12 @@ const char *construct_name(constructt construct)
   {
   case constructt::array:
     return "array";
+  case constructt::assembly:
+    return "assembly";
   case constructt::assume_false:
     return "assume-false";
+  case constructt::attribute:
+    return "attribute";
   case constructt::bit_field:
     return "bit-field";
   case constructt::exit:
@@ -38,6 +42,8 @@ const char *construct_name(constructt construct)
     return "operation";
   case constructt::output:
     return "output";
+  case constructt::qualifier:
+    return "qualifier";
   case constructt::scope:
     return "scope";
   case constructt::string_literal:

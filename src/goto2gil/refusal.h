@@ -12,7 +12,9 @@
 enum class constructt
 {
   array,
+  assembly,
   assume_false,
+  attribute,
   bit_field,
   exit,
   expression,
@@ -27,6 +29,7 @@ enum class constructt
   no_main,
   operation,
   output,
+  qualifier,
   scope,
   string_literal,
   structure,

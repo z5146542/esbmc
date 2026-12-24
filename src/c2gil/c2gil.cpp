@@ -1,3 +1,4 @@
+#include <c2gil/c_language.h>
 #include <c2gil/clang_options.h>
 #include <goto2gil/goto2gil.h>
 #include <goto2gil/print.h>
@@ -139,7 +140,10 @@ private:
     std::string text;
     try
     {
-      text = gil::print(goto2gilt(ns, functions).translate());
+      const auto &language =
+        static_cast<const c2gil_languaget &>(*langmap.at(language_idt::C));
+      text =
+        gil::print(goto2gilt(ns, functions).translate(language.left_out()));
     }
     catch (const goto2gil_unsupported &e)
     {
@@ -175,6 +179,5 @@ int main(int argc, const char **argv)
 }
 
 const mode_table_et mode_table[] = {
-  LANGAPI_MODE_CLANG_C,
-  LANGAPI_MODE_CLANG_CPP,
+  {language_idt::C, &new_c2gil_language},
   LANGAPI_MODE_END};
