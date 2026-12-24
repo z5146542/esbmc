@@ -1,0 +1,8 @@
+CORE
+main.c
+
+main\.c:19: refused \[layout\]
+main\.c:20: refused \[layout\]
+main\.c:21: refused \[layout\]
+\A(?![\s\S]*main\.c:(13|17|18):)
+CHECK_EXIT 1

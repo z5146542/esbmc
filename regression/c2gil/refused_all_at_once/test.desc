@@ -1,7 +1,7 @@
 CORE
 main.c
 -o out.gil
-main\.c:5: refused \[structure\]
+main\.c:5: refused \[expression\]
 main\.c:6: refused \[global-variable\]
 main\.c:7: refused \[floating-point\]
 CHECK_EXIT 1

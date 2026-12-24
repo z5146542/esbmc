@@ -1,0 +1,7 @@
+CORE
+main.c
+
+proc next\(x\) \{\n\s+(t\d+) := x;\n\s+(t\d+) := "i__malloc"\(\{\{ "uint64", 8i \}\}\);\n\s+x := \2;\n\s+t\d+ := "i__memcpy"\(x, \1, \{\{ "uint64", 8i \}\}\);
+(t\d+) := "i__malloc"\(\{\{ "uint64", 8i \}\}\);\n\s+(t\d+) := \1;\n\s+t\d+ := "i__memcpy"\(\2, x, \{\{ "uint64", 8i \}\}\);\n\s+ret := \2;[\s\S]*"i__free"\(x\);\n\s+return
+(t\d+) := "next"\(x\);\n\s+t\d+ := "i__memcpy"\((\w+), \1, \{\{ "uint64", 8i \}\}\);\n\s+t\d+ := "i__free"\(\1\);
+CHECK_EXIT 0

@@ -24,6 +24,7 @@ enum class constructt
   instruction,
   int128,
   integer_to_pointer,
+  layout,
   main_parameters,
   nondet_pointer,
   no_main,

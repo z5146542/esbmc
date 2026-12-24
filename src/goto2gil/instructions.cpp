@@ -15,7 +15,7 @@ procedure_translatort::procedure_translatort(
     function(functions.function_map.at(id)),
     procedures(procedures),
     refusals(refusals),
-    locals(function, refusals),
+    locals(ns, function, refusals),
     names(ns)
 {
   proc.name = procedures(id);
@@ -74,20 +74,21 @@ void procedure_translatort::put_label(const std::string &label)
 }
 
 void procedure_translatort::allocate(
-  const irep_idt &variable,
+  const std::string &variable,
   const gil::exprt &size)
 {
-  assign(names.variable(variable), call(runtime::allocate, {size}));
+  assign(variable, call(runtime::allocate, {size}));
 }
 
 void procedure_translatort::allocate(
-  const irep_idt &variable,
+  const std::string &variable,
   const type2tc &type)
 {
   type2tc element = type;
   while (is_array_type(element))
     element = to_array_type(element).subtype;
-  type_of(element, ns);
+  if (!is_structure(element, ns))
+    type_of(element, ns);
   allocate(
     variable,
     gil::list({gil::string("uint64"), gil::integer(size_of(type, ns))}));
@@ -118,6 +119,9 @@ gil::proct procedure_translatort::translate()
   const auto &body = function.body.instructions;
   locationt here = body.front().location;
   refusing_at(here, [this] { parameters(); });
+  // free() accepts NULL.
+  for (const irep_idt &variable : locals.absent())
+    assign(names.variable(variable), null());
   for (auto it = body.begin(); it != body.end(); ++it)
   {
     // A return can jump to the end where no jump of the program does.
@@ -148,8 +152,12 @@ void procedure_translatort::parameters()
     const gil::exprt variable = gil::variable(proc.parameters[i]);
     const std::string argument = names.temporary();
     assign(argument, variable);
-    allocate(name, type.arguments[i]);
-    write({true, variable, type.arguments[i]}, gil::variable(argument));
+    allocate(proc.parameters[i], type.arguments[i]);
+    // The caller passes a structure as the address of one with its value.
+    if (is_structure(type.arguments[i], ns))
+      copy(variable, gil::variable(argument), type.arguments[i]);
+    else
+      write({true, variable, type.arguments[i]}, gil::variable(argument));
   }
 }
 
@@ -164,9 +172,15 @@ void procedure_translatort::translate(
     return;
 
   case DEAD:
-    if (locals.live_at(i).count(to_code_dead2t(i.code).value))
-      release(to_code_dead2t(i.code).value);
+  {
+    const irep_idt &variable = to_code_dead2t(i.code).value;
+    if (!locals.live_at(i).count(variable))
+      return;
+    release(variable);
+    if (locals.absent().count(variable))
+      assign(names.variable(variable), null());
     return;
+  }
 
   case DECL:
   {
@@ -177,7 +191,7 @@ void procedure_translatort::translate(
       assign(names.variable(decl.value), gil::undefined());
     }
     else if (!has_run_time_size(decl.type))
-      allocate(decl.value, decl.type);
+      allocate(names.variable(decl.value), decl.type);
     return;
   }
 
@@ -232,18 +246,7 @@ void procedure_translatort::translate(
 
   case RETURN:
   {
-    const expr2tc &operand = to_code_return2t(i.code).operand;
-    // The front end returns an arbitrary value where the function's end is
-    // reached without a return. C leaves it undefined.
-    const bool missing = !is_nil_expr(operand) && is_sideeffect2t(operand);
-    assign(
-      "ret",
-      is_nil_expr(operand) || missing
-        ? gil::undefined()
-        : convert(
-            value(operand),
-            operand->type,
-            to_code_type(function.type).ret_type));
+    assign("ret", result(to_code_return2t(i.code).operand));
 
     // The front end marks the end of the scopes that other jumps leave, but not
     // of those that a return does.
@@ -275,6 +278,25 @@ void procedure_translatort::translate(
   }
 }
 
+gil::exprt procedure_translatort::result(const expr2tc &operand)
+{
+  // The front end returns an arbitrary value where the function's end is
+  // reached without a return. C leaves it undefined.
+  const bool missing = is_nil_expr(operand) || is_sideeffect2t(operand);
+  const type2tc &type = to_code_type(function.type).ret_type;
+  if (is_structure(type, ns))
+  {
+    // A structure is returned in a block of its own, which the caller frees.
+    const std::string block = names.temporary();
+    allocate(block, type);
+    if (!missing)
+      copy(gil::variable(block), object(operand), type);
+    return gil::variable(block);
+  }
+  return missing ? gil::undefined()
+                 : convert(value(operand), operand->type, type);
+}
+
 void procedure_translatort::assignment(const code_assign2t &a)
 {
   // An array of run-time size gets its size after its declaration, and after
@@ -285,12 +307,13 @@ void procedure_translatort::assignment(const code_assign2t &a)
     if (!is_address_of2t(array) || !is_symbol2t(to_address_of2t(array).ptr_obj))
       throw refusedt{constructt::array, "a size set at run time"};
     allocate(
-      to_symbol2t(to_address_of2t(array).ptr_obj).thename, value(a.source));
+      names.variable(to_symbol2t(to_address_of2t(array).ptr_obj).thename),
+      value(a.source));
     return;
   }
-  if (is_array_type(a.target))
+  if (is_array_type(a.target) || is_structure(a.target->type, ns))
   {
-    write_array(place(a.target), a.source);
+    store(place(a.target), a.source);
     return;
   }
 
@@ -322,6 +345,11 @@ void procedure_translatort::function_call(const code_function_call2t &c)
   for (std::size_t i = 0; i < c.operands.size(); ++i)
   {
     const expr2tc &argument = c.operands[i];
+    if (is_structure(argument->type, ns))
+    {
+      arguments.push_back(object(argument));
+      continue;
+    }
     const gil::exprt v = value(argument);
     arguments.push_back(
       i < type.arguments.size() ? convert(v, argument->type, type.arguments[i])
@@ -351,7 +379,13 @@ void procedure_translatort::function_call(const code_function_call2t &c)
   command.target = result;
   command.callee = procedures(id);
   command.operands = arguments;
-  if (!is_nil_expr(c.ret))
+  if (is_structure(callee_type.ret_type, ns))
+  {
+    if (!is_nil_expr(c.ret))
+      copy(place(c.ret).where, gil::variable(result), callee_type.ret_type);
+    call(runtime::release, {gil::variable(result)});
+  }
+  else if (!is_nil_expr(c.ret))
     write(place(c.ret), gil::variable(result));
 }
 
@@ -390,7 +424,11 @@ void procedure_translatort::statement(const expr2tc &code)
     // The value is not used, but a load in it is still made. The operand of
     // sizeof is not evaluated.
     const expr2tc &e = to_code_expression2t(code).operand;
-    if (!is_nil_expr(e) && !is_sizeof2t(e))
+    if (is_nil_expr(e) || is_sizeof2t(e))
+      return;
+    if (is_structure(e->type, ns))
+      object(e);
+    else
       value(e);
     return;
   }

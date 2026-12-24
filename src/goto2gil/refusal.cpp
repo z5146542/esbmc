@@ -32,6 +32,8 @@ const char *construct_name(constructt construct)
     return "int128";
   case constructt::integer_to_pointer:
     return "integer-to-pointer";
+  case constructt::layout:
+    return "layout";
   case constructt::main_parameters:
     return "main-parameters";
   case constructt::nondet_pointer:

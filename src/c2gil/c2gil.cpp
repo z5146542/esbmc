@@ -143,7 +143,7 @@ private:
       const auto &language =
         static_cast<const c2gil_languaget &>(*langmap.at(language_idt::C));
       text =
-        gil::print(goto2gilt(ns, functions).translate(language.left_out()));
+        gil::print(goto2gilt(ns, functions).translate(language.facts(context)));
     }
     catch (const goto2gil_unsupported &e)
     {

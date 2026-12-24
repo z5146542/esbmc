@@ -70,8 +70,8 @@ private:
   /// The next command gets @p label
   void put_label(const std::string &label);
   /// A block for a local variable, which the GIL variable then points to
-  void allocate(const irep_idt &variable, const gil::exprt &size);
-  void allocate(const irep_idt &variable, const type2tc &type);
+  void allocate(const std::string &variable, const gil::exprt &size);
+  void allocate(const std::string &variable, const type2tc &type);
   void release(const irep_idt &variable);
 
   // expressions.cpp
@@ -81,7 +81,12 @@ private:
   placet place(const expr2tc &e);
   gil::exprt read(const placet &from);
   void write(const placet &to, const gil::exprt &value);
-  void write_array(const placet &to, const expr2tc &elements);
+  /// Gives @p to, of any type, the value of @p e
+  void store(const placet &to, const expr2tc &e);
+  /// The address of an object with the value of @p e, a structure or a union
+  gil::exprt object(const expr2tc &e);
+  void copy(const gil::exprt &to, const gil::exprt &from, const type2tc &type);
+  placet member(const placet &of, const irep_idt &name);
   gil::exprt
   convert(const gil::exprt &v, const type2tc &from, const type2tc &to);
   gil::exprt
@@ -97,6 +102,7 @@ private:
   gil::exprt fits(const overflow2t &product);
   gil::exprt both(const expr2tc &first, const expr2tc &second, bool all);
   gil::exprt either(const if2t &choice);
+  gil::exprt result(const expr2tc &operand);
   gil::exprt input(const type2tc &type);
 
   // instructions.cpp

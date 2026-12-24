@@ -7,6 +7,17 @@
 #include <util/symtab/namespace.h>
 
 #include <map>
+#include <set>
+
+/// What a front end knows and the GOTO program does not show
+struct front_end_factst
+{
+  /// What it left out of the program, by the function that has it
+  std::multimap<irep_idt, refusalt> left_out;
+  /// The structures and unions, by name, whose members the program puts
+  /// elsewhere than the C compiler does
+  std::set<irep_idt> misplaced;
+};
 
 /// Translates a GOTO program of CHERI C, compiled for pure capabilities, to
 /// GIL. The program calls the procedures of a runtime, .gil files that it
@@ -20,10 +31,7 @@ class goto2gilt
 public:
   goto2gilt(const namespacet &ns, const goto_functionst &functions);
 
-  /// @p left_out has what a front end found by itself and left out of the GOTO
-  /// program, by the function that has it.
-  gil::programt
-  translate(const std::multimap<irep_idt, refusalt> &left_out = {}) const;
+  gil::programt translate(const front_end_factst &facts = {}) const;
 
 private:
   const namespacet &ns;

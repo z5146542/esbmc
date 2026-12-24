@@ -71,6 +71,12 @@ BigInt size_of(const type2tc &type, const namespacet &ns)
   return type_byte_size(type, &ns);
 }
 
+bool is_structure(const type2tc &type, const namespacet &ns)
+{
+  const type2tc followed = ns.follow(type);
+  return is_struct_type(followed) || is_union_type(followed);
+}
+
 bool has_run_time_size(const type2tc &type)
 {
   return is_array_type(type) &&

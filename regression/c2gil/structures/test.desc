@@ -1,0 +1,9 @@
+CORE
+main.c
+
+(t\d+) := "i__malloc"\(\{\{ "uint64", 16i \}\}\);\n\s+x := \1;\n\s+t\d+ := "i__store"\(x, \{\{ "int32", 1i \}\}\);
+(t\d+) := "i__unops_cast"\(1i, x\);\n\s+(t\d+) := "i__binops_add"\(\1, \{\{ "int64", 4i \}\}\);\n\s+t\d+ := "i__store"\(\2, \{\{ "uint8", 2i \}\}\);\n\s+(t\d+) := "i__unops_cast"\(1i, \2\);\n\s+(t\d+) := "i__binops_add"\(\3, \{\{ "int64", 2i \}\}\);\n\s+t\d+ := "i__store"\(\4, \{\{ "int16", 3i \}\}\);\n\s+(t\d+) := "i__unops_cast"\(1i, x\);\n\s+(t\d+) := "i__binops_add"\(\5, \{\{ "int64", 8i \}\}\);\n\s+t\d+ := "i__store"\(\6, \{\{ "int64", 4i \}\}\);
+"i__memcpy"\(y, x, \{\{ "uint64", 16i \}\}\);
+(t\d+) := "i__unops_cast"\(16i, p\);\n\s+(t\d+) := "i__binops_add"\(\1, \{\{ "int64", 1i \}\}\);\n\s+p := \2;
+"i__free"\(x\);[\s\S]*"i__free"\(y\);
+CHECK_EXIT 0

@@ -12,6 +12,7 @@ const runtime_proct bool_of_value = {"i__bool_of_value", 1};
 const runtime_proct address = {"i__cheri_address_get", 1};
 const runtime_proct allocate = {"i__malloc", 1};
 const runtime_proct release = {"i__free", 1, true};
+const runtime_proct copy = {"i__memcpy", 3};
 
 const char *const null_action = "NULL";
 const char *const exit_name = "gil_exit";
@@ -44,7 +45,7 @@ const std::map<std::string, runtime_proct> functions = {
   {"gil_trap", {"i__trap", 0}},
   {"abort", {"abort", 0}},
   {"calloc", {"calloc", 2}},
-  {"memcpy", {"i__memcpy", 3}},
+  {"memcpy", copy},
   {"memmove", {"i__memmove", 3}},
   {"strcmp", {"strcmp", 2}},
   {"strcpy", {"strcpy", 2}},

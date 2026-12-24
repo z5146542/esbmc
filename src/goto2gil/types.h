@@ -40,6 +40,9 @@ c_typet type_of(const type2tc &type, const namespacet &ns);
 /// The bytes of @p type, or a refusal if they are only known at run time
 BigInt size_of(const type2tc &type, const namespacet &ns);
 
+/// Whether @p type is a structure or a union
+bool is_structure(const type2tc &type, const namespacet &ns);
+
 /// Whether @p type is an array with a length that is only known at run time
 bool has_run_time_size(const type2tc &type);
 

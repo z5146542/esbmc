@@ -1,0 +1,7 @@
+CORE
+main.c
+
+main\.c:11: refused \[bit-field\]
+main\.c:12: refused \[bit-field\]
+\A(?![\s\S]*main\.c:(9|10|13):)
+CHECK_EXIT 1

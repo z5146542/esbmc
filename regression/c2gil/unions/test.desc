@@ -1,0 +1,7 @@
+CORE
+main.c
+
+(t\d+) := "i__unops_cast"\(2i, x\);\n\s+t\d+ := "i__store"\(\1, \{\{ "int16", 1i \}\}\);
+(t\d+) := "i__unops_cast"\(1i, x\);\n\s+(t\d+) := "i__binops_add"\(\1, \{\{ "int64", 1i \}\}\);\n\s+t\d+ := "i__store"\(\2, \{\{ "uint8", 3i \}\}\);
+"i__load"\(x, "int32"\)
+CHECK_EXIT 0

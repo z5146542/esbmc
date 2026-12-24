@@ -33,7 +33,76 @@ void check_signature(
     refusals.push_back(
       {constructt::main_parameters, "main() has parameters", location});
 }
+
+class layout_checkt
+{
+public:
+  layout_checkt(const std::set<irep_idt> &misplaced, const namespacet &ns)
+    : misplaced(misplaced), ns(ns)
+  {
+  }
+
+  /// The name of a misplaced type that @p e depends on, or an empty one
+  irep_idt used_in(const expr2tc &e) const
+  {
+    if (is_nil_expr(e))
+      return "";
+    irep_idt found = misplaced_in(e->type);
+    if (found.empty() && is_sizeof2t(e))
+      found = misplaced_in(to_sizeof2t(e).sizeof_type);
+    if (found.empty() && (is_add2t(e) || is_sub2t(e)))
+      e->foreach_operand([&](const expr2tc &operand) {
+        if (is_pointer_type(operand) && found.empty())
+          found = misplaced_in(to_pointer_type(operand->type).subtype);
+      });
+    if (found.empty())
+      e->foreach_operand([&](const expr2tc &operand) {
+        if (found.empty())
+          found = used_in(operand);
+      });
+    return found;
+  }
+
+private:
+  const std::set<irep_idt> &misplaced;
+  const namespacet &ns;
+
+  irep_idt misplaced_in(const type2tc &unresolved) const
+  {
+    if (is_nil_type(unresolved))
+      return "";
+    const type2tc type = ns.follow(unresolved);
+    if (is_array_type(type))
+      return misplaced_in(to_array_type(type).subtype);
+    irep_idt name;
+    if (is_struct_type(type))
+      name = to_struct_type(type).name;
+    else if (is_union_type(type))
+      name = to_union_type(type).name;
+    return misplaced.count(name) ? name : "";
+  }
+};
 } // namespace
+
+void check_layouts(
+  const goto_functiont &function,
+  const std::set<irep_idt> &misplaced,
+  const namespacet &ns,
+  std::vector<refusalt> &refusals)
+{
+  const layout_checkt check(misplaced, ns);
+  for (const auto &instruction : function.body.instructions)
+    for (const expr2tc &e : {instruction.code, instruction.guard})
+    {
+      const irep_idt name = check.used_in(e);
+      if (!name.empty())
+        refusals.push_back(
+          {constructt::layout,
+           "the front end does not lay out " + name.as_string() +
+             " as the C compiler does",
+           instruction.location});
+    }
+}
 
 std::vector<irep_idt> functions_to_translate(
   const goto_functionst &functions,

@@ -1,7 +1,20 @@
 #include <goto2gil/locals.h>
+#include <goto2gil/types.h>
 #include <irep2/irep2_utils.h>
 
+#include <algorithm>
+#include <iterator>
+
+namespace
+{
+bool is_temporary(const irep_idt &variable)
+{
+  return variable.as_string().find("::$tmp::") != std::string::npos;
+}
+} // namespace
+
 localst::localst(
+  const namespacet &ns,
   const goto_functiont &function,
   std::vector<refusalt> &refusals)
 {
@@ -9,9 +22,17 @@ localst::localst(
   {
     find_taken(instruction.code);
     find_taken(instruction.guard);
-    if (instruction.is_decl() && is_array_type(instruction.code->type))
-      taken.insert(to_code_decl2t(instruction.code).value);
+    if (instruction.is_decl())
+    {
+      const type2tc &type = instruction.code->type;
+      if (is_array_type(type) || is_structure(type, ns))
+        taken.insert(to_code_decl2t(instruction.code).value);
+    }
   }
+  const code_type2t &type = to_code_type(function.type);
+  for (std::size_t i = 0; i < type.argument_names.size(); ++i)
+    if (is_structure(type.arguments[i], ns))
+      taken.insert(type.argument_names[i]);
   find_live(function.body, refusals);
 }
 
@@ -60,13 +81,24 @@ void localst::find_live(
       if (successor == body.instructions.end())
         continue;
       const auto [known, added] = live.emplace(&*successor, after);
-      if (added)
-        next.push_back(successor);
-      else if (known->second != after)
+      std::set<irep_idt> differing;
+      if (!added)
+        std::set_symmetric_difference(
+          known->second.begin(),
+          known->second.end(),
+          after.begin(),
+          after.end(),
+          std::inserter(differing, differing.end()));
+      if (!std::all_of(differing.begin(), differing.end(), is_temporary))
         refusals.push_back(
           {constructt::scope,
            "the variables in scope depend on the way here",
            successor->location});
+      sometimes.insert(differing.begin(), differing.end());
+      const std::size_t before = known->second.size();
+      known->second.insert(after.begin(), after.end());
+      if (added || known->second.size() != before)
+        next.push_back(successor);
     }
   }
 }

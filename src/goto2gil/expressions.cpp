@@ -1,5 +1,7 @@
 #include <goto2gil/translate.h>
 #include <irep2/irep2_utils.h>
+#include <util/expr/type_byte_size.h>
+#include <util/irep/pad_names.h>
 
 #include <cassert>
 
@@ -188,19 +190,20 @@ gil::exprt procedure_translatort::both(
 
 gil::exprt procedure_translatort::either(const if2t &choice)
 {
+  const auto chosen = [&](const expr2tc &e) {
+    return is_structure(choice.type, ns)
+             ? object(e)
+             : convert(value(e), e->type, choice.type);
+  };
   const std::string result = names.temporary();
   const std::string yes = names.label(), no = names.label(),
                     done = names.label();
   branch(truth(choice.cond), yes, no);
   put_label(yes);
-  assign(
-    result,
-    convert(value(choice.true_value), choice.true_value->type, choice.type));
+  assign(result, chosen(choice.true_value));
   jump(done);
   put_label(no);
-  assign(
-    result,
-    convert(value(choice.false_value), choice.false_value->type, choice.type));
+  assign(result, chosen(choice.false_value));
   put_label(done);
   return gil::variable(result);
 }
@@ -320,7 +323,11 @@ procedure_translatort::placet procedure_translatort::place(const expr2tc &e)
   case expr2t::constant_string_id:
     throw refusedt{constructt::string_literal, "a string literal"};
   case expr2t::member_id:
-    throw refusedt{constructt::structure, "a member of a structure"};
+    return member(place(to_member2t(e).source_value), to_member2t(e).member);
+  case expr2t::if_id:
+    if (is_structure(e->type, ns))
+      return {true, either(to_if2t(e)), e->type};
+    [[fallthrough]];
   default:
     throw refusedt{
       constructt::expression, get_expr_id(e) + " as the place of a value"};
@@ -382,29 +389,89 @@ gil::exprt procedure_translatort::fits(const overflow2t &product)
       {value(to_mul2t(e).side_1), most})});
 }
 
-void procedure_translatort::write_array(
-  const placet &to,
-  const expr2tc &elements)
+void procedure_translatort::store(const placet &to, const expr2tc &e)
 {
-  if (!is_constant_array2t(elements))
-    throw refusedt{constructt::array, "an array assigned as a whole"};
-  const type2tc &element = to_array_type(to.type).subtype;
-  const std::vector<expr2tc> &values =
-    to_constant_array2t(elements).datatype_members;
-  const gil::exprt start = sized(to.where, size_of(element, ns));
-  for (std::size_t i = 0; i < values.size(); ++i)
+  const type2tc type = ns.follow(to.type);
+  if (is_array_type(type))
   {
-    const gil::exprt index =
-      gil::list({gil::string("int64"), gil::integer(BigInt(i))});
-    const placet at = {
-      true,
-      i ? call(*runtime::operation(expr2t::add_id), {start, index}) : start,
-      element};
-    if (is_array_type(element))
-      write_array(at, values[i]);
-    else
-      write(at, convert(value(values[i]), values[i]->type, element));
+    if (!is_constant_array2t(e))
+      throw refusedt{constructt::array, "an array assigned as a whole"};
+    const type2tc &element = to_array_type(type).subtype;
+    const std::vector<expr2tc> &values =
+      to_constant_array2t(e).datatype_members;
+    const gil::exprt start = sized(to.where, size_of(element, ns));
+    for (std::size_t i = 0; i < values.size(); ++i)
+    {
+      const gil::exprt index =
+        gil::list({gil::string("int64"), gil::integer(BigInt(i))});
+      store(
+        {true,
+         i ? call(*runtime::operation(expr2t::add_id), {start, index}) : start,
+         element},
+        values[i]);
+    }
   }
+  else if (is_constant_struct2t(e))
+  {
+    const std::vector<irep_idt> &names = to_struct_type(type).member_names;
+    const std::vector<expr2tc> &values =
+      to_constant_struct2t(e).datatype_members;
+    if (names.size() != values.size())
+      throw refusedt{constructt::structure, "a structure's initial value"};
+    for (std::size_t i = 0; i < values.size(); ++i)
+      if (!is_padding_name(names[i].as_string()))
+        store(member(to, names[i]), values[i]);
+  }
+  else if (is_constant_union2t(e))
+  {
+    const constant_union2t &value = to_constant_union2t(e);
+    if (value.init_field.empty() || value.datatype_members.size() != 1)
+      throw refusedt{constructt::structure, "a union's initial value"};
+    store(member(to, value.init_field), value.datatype_members[0]);
+  }
+  else if (is_structure(type, ns))
+    copy(to.where, object(e), type);
+  else
+    write(to, convert(value(e), e->type, type));
+}
+
+gil::exprt procedure_translatort::object(const expr2tc &e)
+{
+  if (is_constant_struct2t(e) || is_constant_union2t(e) || is_sideeffect2t(e))
+    throw refusedt{
+      constructt::structure, "a structure's value inside an expression"};
+  const placet at = place(e);
+  assert(at.in_memory);
+  return at.where;
+}
+
+void procedure_translatort::copy(
+  const gil::exprt &to,
+  const gil::exprt &from,
+  const type2tc &type)
+{
+  const gil::exprt size =
+    gil::list({gil::string("uint64"), gil::integer(size_of(type, ns))});
+  call(runtime::copy, {to, from, size});
+}
+
+procedure_translatort::placet
+procedure_translatort::member(const placet &of, const irep_idt &name)
+{
+  const type2tc type = ns.follow(of.type);
+  const BigInt bits = member_offset_bits(type, name, &ns);
+  if (!(bits % 8).is_zero())
+    throw refusedt{constructt::bit_field, "a member between two bytes"};
+  const type2tc of_member = struct_union_members(
+    type)[struct_union_get_component_number(type, name).value()];
+  if (bits.is_zero())
+    return {true, of.where, of_member};
+  const gil::exprt offset =
+    gil::list({gil::string("int64"), gil::integer(bits / 8)});
+  return {
+    true,
+    call(*runtime::operation(expr2t::add_id), {sized(of.where, 1), offset}),
+    of_member};
 }
 
 gil::exprt procedure_translatort::input(const type2tc &type)

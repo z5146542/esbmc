@@ -1,0 +1,5 @@
+CORE
+main.c
+
+proc main\(\) \{\n\s+(t\d+) := \[NULL\]\(\);\n\s+(return_value__make_\d+) := \1;[\s\S]*"i__free"\(\2\);\n\s+(t\d+) := \[NULL\]\(\);\n\s+\2 := \3;
+CHECK_EXIT 0
