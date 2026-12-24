@@ -1,0 +1,54 @@
+#ifndef ESBMC_GOTO2GIL_RUNTIME_H
+#define ESBMC_GOTO2GIL_RUNTIME_H
+
+#include <irep2/irep2_expr.h>
+
+#include <string>
+#include <vector>
+
+/// A procedure of the runtime, the .gil files that a translated program
+/// imports. runtime.cpp is the only file with their names.
+struct runtime_proct
+{
+  const char *name;
+  unsigned arguments;
+  /// The answer replaces the argument, if that is a variable: free() answers
+  /// its argument with the tag cleared.
+  bool replaces_argument = false;
+};
+
+namespace runtime
+{
+extern const runtime_proct load;          // (address, type)
+extern const runtime_proct store;         // (address, value)
+extern const runtime_proct cast;          // (type or pointee's size, value)
+extern const runtime_proct value_of_bool; // (GIL boolean): 0 or 1, an int
+extern const runtime_proct bool_of_value; // (integer): a GIL boolean
+extern const runtime_proct address;       // (capability)
+
+/// The memory action that gives NULL, the only one a program names
+extern const char *const null_action;
+
+/// The files to import
+const std::vector<std::string> &imports();
+
+/// The procedure of a binary operator, or null
+const runtime_proct *operation(expr2t::expr_ids id);
+
+/// The procedure of a C function that has no body in the program, or null.
+/// @p name is the function's after prelude().
+const runtime_proct *function(const std::string &name);
+
+/// What exit() is called after prelude()
+extern const char *const exit_name;
+
+/// C text to include before the program. The front end gives malloc, realloc,
+/// free, exit and __builtin_trap a meaning of its own, where the translation
+/// needs each to stay a call.
+const std::string &prelude();
+
+/// Every procedure that a translated program can call
+std::vector<runtime_proct> all();
+} // namespace runtime
+
+#endif

@@ -1,0 +1,98 @@
+#ifndef ESBMC_GOTO2GIL_TRANSLATE_H
+#define ESBMC_GOTO2GIL_TRANSLATE_H
+
+#include <goto2gil/gil.h>
+#include <goto2gil/names.h>
+#include <goto2gil/refusal.h>
+#include <goto2gil/runtime.h>
+#include <goto2gil/types.h>
+#include <goto-programs/goto_functions.h>
+
+#include <set>
+#include <vector>
+
+/// The translation of one function. An expression becomes commands, appended to
+/// the procedure, and a GIL expression that has its value after them.
+///
+/// The value of an integer is {{ type, number }}, that of a boolean is an
+/// int's, 0 or 1, and a pointer is a capability of the memory.
+class procedure_translatort
+{
+public:
+  procedure_translatort(
+    const namespacet &ns,
+    const goto_functionst &functions,
+    const irep_idt &function,
+    procedure_namest &procedures,
+    std::vector<refusalt> &refusals);
+
+  /// The procedure. What has no translation is added to the refusals, and the
+  /// procedure is then not to be used.
+  gil::proct translate();
+
+private:
+  using instructiont = goto_programt::instructiont;
+
+  // Where a value can be put: a GIL variable, or an address in memory
+  struct placet
+  {
+    bool in_memory;
+    gil::exprt where;
+    type2tc type;
+  };
+
+  const namespacet &ns;
+  const goto_functionst &functions;
+  const goto_functiont &function;
+  procedure_namest &procedures;
+  std::vector<refusalt> &refusals;
+  local_namest names;
+  gil::proct proc;
+
+  std::vector<std::string> pending_labels;
+  unsigned line = 0;
+
+  // Commands
+  gil::commandt &add(gil::commandt::kindt kind);
+  void assign(const std::string &target, const gil::exprt &value);
+  gil::exprt
+  call(const runtime_proct &callee, const std::vector<gil::exprt> &arguments);
+  void branch(
+    const gil::exprt &condition,
+    const std::string &if_true,
+    const std::string &if_false);
+  void jump(const std::string &label);
+  /// The next command gets @p label
+  void put_label(const std::string &label);
+
+  // expressions.cpp
+  gil::exprt value(const expr2tc &e);
+  /// The value of a condition, as a GIL boolean
+  gil::exprt truth(const expr2tc &e);
+  placet place(const expr2tc &e);
+  gil::exprt read(const placet &from);
+  void write(const placet &to, const gil::exprt &value);
+  gil::exprt
+  convert(const gil::exprt &v, const type2tc &from, const type2tc &to);
+  gil::exprt
+  convert(const gil::exprt &v, const c_typet &from, const c_typet &to);
+  gil::exprt null();
+  gil::exprt variable(const symbol2t &symbol);
+  gil::exprt operation(const expr2tc &e, bool compound);
+  gil::exprt moved(const expr2tc &pointer, const expr2tc &index, bool forward);
+  gil::exprt both(const expr2tc &first, const expr2tc &second, bool all);
+  gil::exprt either(const if2t &choice);
+  gil::exprt input(const type2tc &type);
+
+  // instructions.cpp
+  void translate(const instructiont &i, const instructiont *next);
+  void assignment(const code_assign2t &assign);
+  void function_call(const code_function_call2t &call);
+  void runtime_call(
+    const runtime_proct &callee,
+    const code_function_call2t &call,
+    std::vector<gil::exprt> arguments);
+  void statement(const expr2tc &code);
+};
+
+#endif

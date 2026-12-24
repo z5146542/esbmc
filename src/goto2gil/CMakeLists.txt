@@ -1,4 +1,6 @@
-add_library(goto2gil gil.cpp print.cpp)
+add_library(goto2gil goto2gil.cpp check.cpp expressions.cpp gil.cpp
+                     instructions.cpp names.cpp print.cpp refusal.cpp
+                     runtime.cpp types.cpp)
 
 target_include_directories(goto2gil
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}

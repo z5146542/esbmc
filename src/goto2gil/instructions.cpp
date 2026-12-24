@@ -1,0 +1,316 @@
+#include <goto2gil/translate.h>
+#include <irep2/irep2_utils.h>
+
+#include <cassert>
+#include <cstdlib>
+
+procedure_translatort::procedure_translatort(
+  const namespacet &ns,
+  const goto_functionst &functions,
+  const irep_idt &id,
+  procedure_namest &procedures,
+  std::vector<refusalt> &refusals)
+  : ns(ns),
+    functions(functions),
+    function(functions.function_map.at(id)),
+    procedures(procedures),
+    refusals(refusals),
+    names(ns)
+{
+  proc.name = procedures(id);
+}
+
+gil::commandt &procedure_translatort::add(gil::commandt::kindt kind)
+{
+  gil::commandt &c = proc.commands.emplace_back();
+  c.kind = kind;
+  c.line = line;
+  c.labels.swap(pending_labels);
+  return c;
+}
+
+void procedure_translatort::assign(
+  const std::string &target,
+  const gil::exprt &value)
+{
+  gil::commandt &c = add(gil::commandt::kindt::assign);
+  c.target = target;
+  c.operands = {value};
+}
+
+gil::exprt procedure_translatort::call(
+  const runtime_proct &callee,
+  const std::vector<gil::exprt> &arguments)
+{
+  assert(arguments.size() == callee.arguments);
+  const std::string result = names.temporary();
+  gil::commandt &c = add(gil::commandt::kindt::call);
+  c.target = result;
+  c.callee = callee.name;
+  c.operands = arguments;
+  return gil::variable(result);
+}
+
+void procedure_translatort::branch(
+  const gil::exprt &condition,
+  const std::string &if_true,
+  const std::string &if_false)
+{
+  gil::commandt &c = add(gil::commandt::kindt::conditional);
+  c.operands = {condition};
+  c.then_label = if_true;
+  c.else_label = if_false;
+}
+
+void procedure_translatort::jump(const std::string &label)
+{
+  add(gil::commandt::kindt::jump).then_label = label;
+}
+
+void procedure_translatort::put_label(const std::string &label)
+{
+  pending_labels.push_back(label);
+}
+
+gil::proct procedure_translatort::translate()
+{
+  for (const irep_idt &name : to_code_type(function.type).argument_names)
+    proc.parameters.push_back(
+      name.empty() ? names.temporary() : names.variable(name));
+
+  const auto &body = function.body.instructions;
+  for (auto it = body.begin(); it != body.end(); ++it)
+  {
+    if (it->is_target())
+      put_label(names.label_of(&*it));
+    const unsigned at =
+      std::strtoul(it->location.get_line().as_string().c_str(), nullptr, 10);
+    if (at)
+      line = at;
+    auto next = std::next(it);
+    try
+    {
+      translate(*it, next == body.end() ? nullptr : &*next);
+    }
+    catch (const refusedt &r)
+    {
+      refusals.push_back({r.construct, r.detail, it->location});
+    }
+  }
+  return std::move(proc);
+}
+
+void procedure_translatort::translate(
+  const instructiont &i,
+  const instructiont *next)
+{
+  switch (i.type)
+  {
+  case SKIP:
+  case LOCATION:
+  case DEAD:
+    return;
+
+  case DECL:
+  {
+    const code_decl2t &decl = to_code_decl2t(i.code);
+    type_of(decl.type, ns);
+    assign(names.variable(decl.value), gil::undefined());
+    return;
+  }
+
+  case ASSIGN:
+    assignment(to_code_assign2t(i.code));
+    return;
+
+  case FUNCTION_CALL:
+    function_call(to_code_function_call2t(i.code));
+    return;
+
+  case OTHER:
+    statement(i.code);
+    return;
+
+  case ASSERT:
+  {
+    const gil::exprt condition = truth(i.guard);
+    add(gil::commandt::kindt::assert_).operands = {condition};
+    return;
+  }
+
+  case ASSUME:
+  {
+    // The front end writes the end of a program so. Gillian would drop the
+    // path, and an error before its end would never be reported.
+    if (is_false(i.guard))
+      throw refusedt{constructt::assume_false, "an end of the path"};
+    const gil::exprt condition = truth(i.guard);
+    add(gil::commandt::kindt::assume).operands = {condition};
+    return;
+  }
+
+  case GOTO:
+  {
+    if (i.targets.size() != 1)
+      throw refusedt{constructt::instruction, "a jump to several places"};
+    if (is_false(i.guard))
+      return;
+    const std::string target = names.label_of(&*i.targets.front());
+    if (is_true(i.guard))
+    {
+      jump(target);
+      return;
+    }
+    const gil::exprt condition = truth(i.guard);
+    const std::string otherwise = names.label();
+    branch(condition, target, otherwise);
+    put_label(otherwise);
+    return;
+  }
+
+  case RETURN:
+  {
+    const expr2tc &operand = to_code_return2t(i.code).operand;
+    // The front end returns an arbitrary value where the function's end is
+    // reached without a return. C leaves it undefined.
+    const bool missing = !is_nil_expr(operand) && is_sideeffect2t(operand);
+    assign(
+      "ret",
+      is_nil_expr(operand) || missing
+        ? gil::undefined()
+        : convert(
+            value(operand),
+            operand->type,
+            to_code_type(function.type).ret_type));
+
+    const instructiont &end = function.body.instructions.back();
+    const bool ends =
+      next && (next == &end || (next->is_goto() && is_true(next->guard) &&
+                                &*next->targets.front() == &end));
+    if (!ends)
+      jump(names.label_of(&end));
+    return;
+  }
+
+  case END_FUNCTION:
+    if (is_empty_type(to_code_type(function.type).ret_type))
+      assign("ret", gil::undefined());
+    add(gil::commandt::kindt::return_);
+    return;
+
+  default:
+    throw refusedt{
+      constructt::instruction,
+      "an instruction of kind " + std::to_string(static_cast<int>(i.type))};
+  }
+}
+
+void procedure_translatort::assignment(const code_assign2t &a)
+{
+  // The front end writes c += 1, for a c narrower than int, as an assignment to
+  // (int)c. The sum has the cast's type and is converted back to c's.
+  const bool compound = is_typecast2t(a.target);
+  std::vector<type2tc> types = {a.source->type, a.target->type};
+  expr2tc object = a.target;
+  while (is_typecast2t(object))
+  {
+    object = to_typecast2t(object).from;
+    types.push_back(object->type);
+  }
+  const placet target = place(object);
+  gil::exprt v = compound ? operation(a.source, true) : value(a.source);
+  for (std::size_t i = 1; i < types.size(); ++i)
+    v = convert(v, types[i - 1], types[i]);
+  write(target, v);
+}
+
+void procedure_translatort::function_call(const code_function_call2t &c)
+{
+  if (!is_symbol2t(c.function))
+    throw refusedt{constructt::function_pointer, "a call through a pointer"};
+  const irep_idt &id = to_symbol2t(c.function).thename;
+  const code_type2t &type = to_code_type(c.function->type);
+
+  std::vector<gil::exprt> arguments;
+  for (std::size_t i = 0; i < c.operands.size(); ++i)
+  {
+    const expr2tc &argument = c.operands[i];
+    const gil::exprt v = value(argument);
+    arguments.push_back(
+      i < type.arguments.size() ? convert(v, argument->type, type.arguments[i])
+                                : v);
+  }
+
+  auto defined = functions.function_map.find(id);
+  if (
+    defined == functions.function_map.end() || !defined->second.body_available)
+  {
+    const symbolt *symbol = ns.lookup(id);
+    const runtime_proct *callee =
+      runtime::function(symbol ? symbol->name.as_string() : id.as_string());
+    if (callee) // the check has refused the others
+      runtime_call(*callee, c, arguments);
+    return;
+  }
+
+  const code_type2t &callee_type = to_code_type(defined->second.type);
+  if (callee_type.ellipsis)
+    return; // refused by the check
+  if (arguments.size() != callee_type.arguments.size())
+    throw refusedt{
+      constructt::expression, "a call with another number of arguments"};
+  const std::string result = names.temporary();
+  gil::commandt &command = add(gil::commandt::kindt::call);
+  command.target = result;
+  command.callee = procedures(id);
+  command.operands = arguments;
+  if (!is_nil_expr(c.ret))
+    write(place(c.ret), gil::variable(result));
+}
+
+void procedure_translatort::runtime_call(
+  const runtime_proct &callee,
+  const code_function_call2t &c,
+  std::vector<gil::exprt> arguments)
+{
+  if (arguments.size() != callee.arguments)
+    throw refusedt{
+      constructt::undefined_function,
+      std::string(callee.name) + " of the runtime takes " +
+        std::to_string(callee.arguments) + " arguments"};
+  const gil::exprt result = call(callee, arguments);
+
+  if (callee.replaces_argument)
+  {
+    expr2tc argument = c.operands[0];
+    while (is_typecast2t(argument))
+      argument = to_typecast2t(argument).from;
+    if (is_symbol2t(argument) && to_symbol2t(argument).thename != "NULL")
+      write(place(argument), result);
+  }
+  if (!is_nil_expr(c.ret))
+    write(place(c.ret), result);
+}
+
+void procedure_translatort::statement(const expr2tc &code)
+{
+  switch (code->expr_id)
+  {
+  case expr2t::code_skip_id:
+    return;
+  case expr2t::code_expression_id:
+  {
+    // The value is not used, but a load in it is still made. The operand of
+    // sizeof is not evaluated.
+    const expr2tc &e = to_code_expression2t(code).operand;
+    if (!is_nil_expr(e) && !is_sizeof2t(e))
+      value(e);
+    return;
+  }
+  case expr2t::code_printf_id:
+    throw refusedt{constructt::output, "output"};
+  default:
+    throw refusedt{
+      constructt::instruction, "the statement " + get_expr_id(code)};
+  }
+}
