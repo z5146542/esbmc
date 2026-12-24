@@ -6,4 +6,5 @@ main.c
 ^proc add\(a, b\) \{$
 ^\s*(l\d+:\s*)?t\d+ := "add"\(\{\{ "int32", 2i \}\}, \{\{ "int32", -3i \}\}\);$
 ^\s*\(\* line 3 \*\)$
+\A(?![\s\S]*warning:)
 CHECK_EXIT 0
