@@ -1,0 +1,5 @@
+CORE
+main.c
+-o out.gil
+^c2gil: internal error, there is no translation$
+CHECK_EXIT 70

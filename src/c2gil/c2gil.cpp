@@ -7,17 +7,33 @@
 #include <langapi/language_ui.h>
 #include <langapi/mode.h>
 #include <util/base/filesystem.h>
+#include <util/base/signal_catcher.h>
 #include <util/config/cmdline.h>
 #include <util/config/config.h>
 #include <util/config/parseoptions.h>
 
 #include <algorithm>
+#include <csignal>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 
 namespace
 {
+// The program has no translation, and it is this compiler's fault. The front
+// end ends so too: what it does not expect, it answers with abort().
+const char internal_error[] =
+  "c2gil: internal error, there is no translation\n";
+constexpr int internal_error_status = 70; // EX_SOFTWARE of sysexits.h
+
+void end_after_signal(int)
+{
+  signal_safe_write(2, internal_error, std::strlen(internal_error));
+  file_operations::remove_registered_tmps_from_signal();
+  std::_Exit(internal_error_status);
+}
+
 using stringst = std::vector<std::string>;
 
 const struct group_opt_templ c2gil_options[] = {
@@ -59,6 +75,29 @@ public:
 
   int doit() override
   {
+#ifndef _WIN32
+    for (int signal : {SIGABRT, SIGSEGV, SIGBUS, SIGFPE, SIGILL})
+      install_altstack_handler(signal, end_after_signal, false);
+#endif
+    try
+    {
+      return run();
+    }
+    catch (const std::exception &e)
+    {
+      std::cerr << e.what() << "\n";
+    }
+    catch (...)
+    {
+      // the front end also throws numbers and texts
+    }
+    std::cerr << internal_error;
+    return internal_error_status;
+  }
+
+private:
+  int run()
+  {
     if (cmdline.isset("list-runtime"))
     {
       list_runtime();
@@ -99,7 +138,6 @@ public:
     return translate(functions);
   }
 
-private:
   static void list_runtime()
   {
     stringst lines;
