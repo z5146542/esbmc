@@ -9,6 +9,8 @@ localst::localst(
   {
     find_taken(instruction.code);
     find_taken(instruction.guard);
+    if (instruction.is_decl() && is_array_type(instruction.code->type))
+      taken.insert(to_code_decl2t(instruction.code).value);
   }
   find_live(function.body, refusals);
 }

@@ -1,0 +1,7 @@
+CORE
+main.c
+
+"i__binops_cmp_ge"\((\w+), \{\{ "int32", 0i \}\}\);\n[^\n]*\n\s+assert[\s\S]*"i__binops_cmp_leq"\(t\d+, \{\{ "uint64", 4611686018427387903i \}\}\);[\s\S]*assert[\s\S]*(t\d+) := "i__unops_cast"\("uint64", \1\);\n\s+(t\d+) := "i__binops_mul"\(\2, \{\{ "uint64", 4i \}\}\);\n\s+(t\d+) := "i__malloc"\(\3\);\n\s+v := \4;
+"i__free"\(v\);
+\A(?![\s\S]*DYNAMIC_SIZE)
+CHECK_EXIT 0

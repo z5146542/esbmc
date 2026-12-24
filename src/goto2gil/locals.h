@@ -8,8 +8,9 @@
 #include <set>
 #include <vector>
 
-/// The local variables and parameters of a function whose address it takes.
-/// Each has a block of memory, and the others are GIL variables.
+/// The local variables and parameters of a function whose address it takes, and
+/// its local arrays. Each has a block of memory, and the others are GIL
+/// variables.
 class localst
 {
 public:

@@ -1,6 +1,5 @@
 #include <goto2gil/translate.h>
 #include <irep2/irep2_utils.h>
-#include <util/expr/type_byte_size.h>
 
 #include <cassert>
 #include <cstdlib>
@@ -76,11 +75,22 @@ void procedure_translatort::put_label(const std::string &label)
 
 void procedure_translatort::allocate(
   const irep_idt &variable,
+  const gil::exprt &size)
+{
+  assign(names.variable(variable), call(runtime::allocate, {size}));
+}
+
+void procedure_translatort::allocate(
+  const irep_idt &variable,
   const type2tc &type)
 {
-  const gil::exprt size =
-    gil::list({gil::string("uint64"), gil::integer(type_byte_size(type, &ns))});
-  assign(names.variable(variable), call(runtime::allocate, {size}));
+  type2tc element = type;
+  while (is_array_type(element))
+    element = to_array_type(element).subtype;
+  type_of(element, ns);
+  allocate(
+    variable,
+    gil::list({gil::string("uint64"), gil::integer(size_of(type, ns))}));
 }
 
 void procedure_translatort::release(const irep_idt &variable)
@@ -161,11 +171,13 @@ void procedure_translatort::translate(
   case DECL:
   {
     const code_decl2t &decl = to_code_decl2t(i.code);
-    type_of(decl.type, ns);
-    if (locals.in_memory(decl.value))
-      allocate(decl.value, decl.type);
-    else
+    if (!locals.in_memory(decl.value))
+    {
+      type_of(decl.type, ns);
       assign(names.variable(decl.value), gil::undefined());
+    }
+    else if (!has_run_time_size(decl.type))
+      allocate(decl.value, decl.type);
     return;
   }
 
@@ -265,6 +277,23 @@ void procedure_translatort::translate(
 
 void procedure_translatort::assignment(const code_assign2t &a)
 {
+  // An array of run-time size gets its size after its declaration, and after
+  // the front end's own checks of the size.
+  if (is_dynamic_size2t(a.target))
+  {
+    const expr2tc &array = to_dynamic_size2t(a.target).value;
+    if (!is_address_of2t(array) || !is_symbol2t(to_address_of2t(array).ptr_obj))
+      throw refusedt{constructt::array, "a size set at run time"};
+    allocate(
+      to_symbol2t(to_address_of2t(array).ptr_obj).thename, value(a.source));
+    return;
+  }
+  if (is_array_type(a.target))
+  {
+    write_array(place(a.target), a.source);
+    return;
+  }
+
   // The front end writes c += 1, for a c narrower than int, as an assignment to
   // (int)c. The sum has the cast's type and is converted back to c's.
   const bool compound = is_typecast2t(a.target);

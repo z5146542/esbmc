@@ -2,7 +2,7 @@ int g;
 int main(void)
 {
   int x = 1;
-  int a[2];
+  struct { int m; } a;
   g = 2;
   double d = 1.5;
   return x;

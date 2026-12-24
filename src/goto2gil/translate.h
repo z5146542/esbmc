@@ -70,6 +70,7 @@ private:
   /// The next command gets @p label
   void put_label(const std::string &label);
   /// A block for a local variable, which the GIL variable then points to
+  void allocate(const irep_idt &variable, const gil::exprt &size);
   void allocate(const irep_idt &variable, const type2tc &type);
   void release(const irep_idt &variable);
 
@@ -80,6 +81,7 @@ private:
   placet place(const expr2tc &e);
   gil::exprt read(const placet &from);
   void write(const placet &to, const gil::exprt &value);
+  void write_array(const placet &to, const expr2tc &elements);
   gil::exprt
   convert(const gil::exprt &v, const type2tc &from, const type2tc &to);
   gil::exprt
@@ -90,7 +92,9 @@ private:
   /// @p from less @p operand, both of @p type
   gil::exprt
   subtracted(const BigInt &from, const expr2tc &operand, const type2tc &type);
+  gil::exprt sized(const gil::exprt &pointer, const BigInt &pointee_size);
   gil::exprt moved(const expr2tc &pointer, const expr2tc &index, bool forward);
+  gil::exprt fits(const overflow2t &product);
   gil::exprt both(const expr2tc &first, const expr2tc &second, bool all);
   gil::exprt either(const if2t &choice);
   gil::exprt input(const type2tc &type);

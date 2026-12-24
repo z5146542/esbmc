@@ -21,7 +21,8 @@ gil::exprt procedure_translatort::variable(const symbol2t &symbol)
     throw refusedt{
       constructt::global_variable,
       "the variable " + declared->name.as_string() + " outlives its function"};
-  type_of(symbol.type, ns);
+  if (!locals.in_memory(symbol.thename))
+    type_of(symbol.type, ns);
   return gil::variable(names.variable(symbol.thename));
 }
 
@@ -93,14 +94,7 @@ gil::exprt procedure_translatort::value(const expr2tc &e)
 
   case expr2t::address_of_id:
   {
-    const expr2tc &object = to_address_of2t(e).ptr_obj;
-    if (is_constant_string2t(object))
-      throw refusedt{constructt::string_literal, "a string literal"};
-    if (
-      is_index2t(object) &&
-      is_constant_string2t(to_index2t(object).source_value))
-      throw refusedt{constructt::string_literal, "a string literal"};
-    const placet at = place(object);
+    const placet at = place(to_address_of2t(e).ptr_obj);
     assert(at.in_memory);
     return at.where;
   }
@@ -154,8 +148,9 @@ gil::exprt procedure_translatort::value(const expr2tc &e)
   case expr2t::constant_fixedbv_id:
     throw refusedt{constructt::floating_point, "a floating-point number"};
 
-  case expr2t::constant_string_id:
-    throw refusedt{constructt::string_literal, "a string literal"};
+  case expr2t::overflow_id:
+    return call(
+      runtime::value_of_bool, {gil::logical_not(fits(to_overflow2t(e)))});
 
   default:
     return operation(e, false);
@@ -236,14 +231,20 @@ gil::exprt procedure_translatort::truth(const expr2tc &e)
 // A pointer moves by its pointee's size, which the runtime takes from the
 // capability. One that was loaded from memory has none, and a cast between two
 // pointer types leaves the old one, so it is set here each time.
+gil::exprt procedure_translatort::sized(
+  const gil::exprt &pointer,
+  const BigInt &pointee_size)
+{
+  return call(runtime::cast, {gil::integer(pointee_size), pointer});
+}
+
 gil::exprt procedure_translatort::moved(
   const expr2tc &pointer,
   const expr2tc &index,
   bool forward)
 {
-  const gil::exprt start = call(
-    runtime::cast,
-    {gil::integer(pointee_size(pointer->type, ns)), value(pointer)});
+  const gil::exprt start =
+    sized(value(pointer), pointee_size(pointer->type, ns));
   return call(
     *runtime::operation(forward ? expr2t::add_id : expr2t::sub_id),
     {start, value(index)});
@@ -263,9 +264,9 @@ gil::exprt procedure_translatort::operation(const expr2tc &e, bool compound)
     return moved(a, b, is_add2t(e));
   if (is_sub2t(e) && is_pointer_type(a))
   {
-    const gil::exprt size = gil::integer(pointee_size(a->type, ns));
-    const gil::exprt from = call(runtime::cast, {size, value(a)});
-    const gil::exprt to = call(runtime::cast, {size, value(b)});
+    const BigInt size = pointee_size(a->type, ns);
+    const gil::exprt from = sized(value(a), size);
+    const gil::exprt to = sized(value(b), size);
     return call(*callee, {from, to});
   }
   if (is_pointer_type(a) != is_pointer_type(b))
@@ -303,7 +304,21 @@ procedure_translatort::placet procedure_translatort::place(const expr2tc &e)
   case expr2t::dereference_id:
     return {true, value(to_dereference2t(e).value), e->type};
   case expr2t::index_id:
-    throw refusedt{constructt::array, "an array's element"};
+  {
+    const index2t &index = to_index2t(e);
+    const gil::exprt array = place(index.source_value).where;
+    if (
+      is_constant_int2t(index.index) &&
+      to_constant_int2t(index.index).value.is_zero())
+      return {true, array, e->type};
+    const gil::exprt start = sized(array, size_of(e->type, ns));
+    return {
+      true,
+      call(*runtime::operation(expr2t::add_id), {start, value(index.index)}),
+      e->type};
+  }
+  case expr2t::constant_string_id:
+    throw refusedt{constructt::string_literal, "a string literal"};
   case expr2t::member_id:
     throw refusedt{constructt::structure, "a member of a structure"};
   default:
@@ -343,6 +358,53 @@ void procedure_translatort::write(const placet &to, const gil::exprt &value)
      type.stored == type.name
        ? value
        : call(runtime::cast, {gil::string(type.stored), value})});
+}
+
+// a * b leaves an unsigned type if a is more than its maximum divided by b.
+gil::exprt procedure_translatort::fits(const overflow2t &product)
+{
+  const expr2tc &e = product.operand;
+  const c_typet type = type_of(e->type, ns);
+  if (!is_mul2t(e) || type.low.is_negative())
+    throw refusedt{
+      constructt::operation, "a test of whether an operation overflows"};
+  const expr2tc &factor = to_mul2t(e).side_2;
+  if (!is_constant_int2t(factor) || to_constant_int2t(factor).value.is_zero())
+    throw refusedt{
+      constructt::array, "two dimensions whose size is known at run time"};
+  const gil::exprt most = gil::list(
+    {gil::string(type.name),
+     gil::integer(type.high / to_constant_int2t(factor).value)});
+  return call(
+    runtime::bool_of_value,
+    {call(
+      *runtime::operation(expr2t::lessthanequal_id),
+      {value(to_mul2t(e).side_1), most})});
+}
+
+void procedure_translatort::write_array(
+  const placet &to,
+  const expr2tc &elements)
+{
+  if (!is_constant_array2t(elements))
+    throw refusedt{constructt::array, "an array assigned as a whole"};
+  const type2tc &element = to_array_type(to.type).subtype;
+  const std::vector<expr2tc> &values =
+    to_constant_array2t(elements).datatype_members;
+  const gil::exprt start = sized(to.where, size_of(element, ns));
+  for (std::size_t i = 0; i < values.size(); ++i)
+  {
+    const gil::exprt index =
+      gil::list({gil::string("int64"), gil::integer(BigInt(i))});
+    const placet at = {
+      true,
+      i ? call(*runtime::operation(expr2t::add_id), {start, index}) : start,
+      element};
+    if (is_array_type(element))
+      write_array(at, values[i]);
+    else
+      write(at, convert(value(values[i]), values[i]->type, element));
+  }
 }
 
 gil::exprt procedure_translatort::input(const type2tc &type)

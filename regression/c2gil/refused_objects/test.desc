@@ -2,10 +2,8 @@ CORE
 main.c
 
 main\.c:8: refused \[structure\]
-main\.c:9: refused \[array\]
-main\.c:12: refused \[structure\]
-main\.c:13: refused \[array\]
+main\.c:11: refused \[structure\]
+main\.c:12: refused \[global-variable\]
+main\.c:13: refused \[string-literal\]
 main\.c:14: refused \[global-variable\]
-main\.c:15: refused \[string-literal\]
-main\.c:16: refused \[global-variable\]
 CHECK_EXIT 1

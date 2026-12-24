@@ -63,10 +63,25 @@ c_typet type_of(const type2tc &unresolved, const namespacet &ns)
   }
 }
 
+BigInt size_of(const type2tc &type, const namespacet &ns)
+{
+  if (has_run_time_size(type))
+    throw refusedt{
+      constructt::array, "a step over arrays whose size is known at run time"};
+  return type_byte_size(type, &ns);
+}
+
+bool has_run_time_size(const type2tc &type)
+{
+  return is_array_type(type) &&
+         (!is_constant_int2t(to_array_type(type).array_size) ||
+          has_run_time_size(to_array_type(type).subtype));
+}
+
 BigInt pointee_size(const type2tc &pointer, const namespacet &ns)
 {
   const type2tc pointee = ns.follow(to_pointer_type(pointer).subtype);
   if (is_empty_type(pointee) || is_code_type(pointee))
     return 1;
-  return type_byte_size(pointee, &ns);
+  return size_of(pointee, ns);
 }

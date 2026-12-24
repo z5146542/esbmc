@@ -37,6 +37,12 @@ struct c_typet
 /// The record of @p type, or a refusal
 c_typet type_of(const type2tc &type, const namespacet &ns);
 
+/// The bytes of @p type, or a refusal if they are only known at run time
+BigInt size_of(const type2tc &type, const namespacet &ns);
+
+/// Whether @p type is an array with a length that is only known at run time
+bool has_run_time_size(const type2tc &type);
+
 /// The bytes that adding 1 to a pointer of type @p pointer moves it by. A
 /// pointer to void or to a function moves by one, as in GNU C.
 BigInt pointee_size(const type2tc &pointer, const namespacet &ns);
