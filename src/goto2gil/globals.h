@@ -11,13 +11,14 @@
 #include <vector>
 
 /// The objects that live as long as the program: its global and static
-/// variables. Only those that main() can reach are here, through calls and
-/// through the initial values of others.
+/// variables and its string literals. Only those that main() can reach are
+/// here, through calls and through the initial values of others.
 class globalst
 {
 public:
   struct objectt
   {
+    /// The variable, or an empty name for a string literal
     irep_idt variable;
     /// The name that no other object has, of its block of memory
     std::string name;
@@ -25,7 +26,7 @@ public:
     /// Whether the program can only read it, if that is known
     std::optional<bool> constant;
     expr2tc value;
-    /// The instruction that sets the variable
+    /// The instruction that sets the variable, or that has the literal
     const goto_programt::instructiont *instruction;
   };
 
@@ -46,16 +47,23 @@ public:
   /// does not define it
   const objectt *find(const irep_idt &variable) const;
 
+  /// The object of a string literal. Two literals with the same elements are
+  /// one object, as clang has it.
+  const objectt &find(const constant_string2t &literal) const;
+
 private:
+  using keyt = std::pair<type2tc, irep_idt>;
+
   const std::map<irep_idt, bool> &constant;
   const namespacet &ns;
   std::vector<objectt> objects;
   std::map<irep_idt, std::size_t> variables;
+  std::map<keyt, std::size_t> literals;
   std::set<std::string> used;
   /// The instructions that run before main(), by the variable they set
   std::map<irep_idt, const goto_programt::instructiont *> initial;
 
-  void collect(const expr2tc &e);
+  void collect(const expr2tc &e, const goto_programt::instructiont &in);
 };
 
 #endif

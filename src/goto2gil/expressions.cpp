@@ -332,7 +332,7 @@ procedure_translatort::placet procedure_translatort::place(const expr2tc &e)
       e->type};
   }
   case expr2t::constant_string_id:
-    throw refusedt{constructt::string_literal, "a string literal"};
+    return global(globals.find(to_constant_string2t(e)));
   case expr2t::member_id:
     return member(place(to_member2t(e).source_value), to_member2t(e).member);
   case expr2t::if_id:

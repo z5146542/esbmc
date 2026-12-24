@@ -32,7 +32,6 @@ enum class constructt
   qualifier,
   scope,
   statement,
-  string_literal,
   structure,
   undefined_function,
   variadic_function

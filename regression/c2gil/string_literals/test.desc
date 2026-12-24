@@ -1,0 +1,11 @@
+CORE
+main.c
+
+(t\d+) := "i__global_make"\(\$loc_string, \{\{ "uint64", 3i \}\}\);\n\s+(t\d+) := "i__unops_cast"\(1i, \1\);\n\s+t\d+ := "i__store"\(\2, \{\{ "uint8", 97i \}\}\);\n\s+(t\d+) := "i__binops_add"\(\2, \{\{ "int64", 1i \}\}\);\n\s+t\d+ := "i__store"\(\3, \{\{ "uint8", 98i \}\}\);\n\s+t\d+ := "i__global_finish"\(\$loc_string\);
+"i__global_make"\(\$loc_string_2, \{\{ "uint64", 6i \}\}\);
+"i__global_make"\(\$loc_string_3, \{\{ "uint64", 12i \}\}\);
+same := undefined;\n\s+(t\d+) := "i__global"\(\$loc_string, \{\{ "uint64", 3i \}\}, true\);\n\s+same := \1;
+(t\d+) := "i__global"\(\$loc_string, \{\{ "uint64", 3i \}\}, true\);\n\s+t\d+ := "length"\(\1\);
+copy := (t\d+);\n[^;]*"i__unops_cast"\(1i, copy\);
+^(?![\s\S]*loc_string_4)
+CHECK_EXIT 0

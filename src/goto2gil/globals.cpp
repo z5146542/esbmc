@@ -32,21 +32,34 @@ globalst::globalst(
     for (const auto &instruction :
          functions.function_map.at(id).body.instructions)
     {
-      collect(instruction.code);
-      collect(instruction.guard);
+      collect(instruction.code, instruction);
+      collect(instruction.guard, instruction);
     }
   // An initial value can have the address of another object.
   for (std::size_t i = 0; i < objects.size(); ++i)
   {
     const objectt object = objects[i];
-    collect(object.value);
+    collect(object.value, *object.instruction);
   }
 }
 
-void globalst::collect(const expr2tc &e)
+void globalst::collect(const expr2tc &e, const goto_programt::instructiont &in)
 {
   if (is_nil_expr(e))
     return;
+  if (is_constant_string2t(e))
+  {
+    const constant_string2t &literal = to_constant_string2t(e);
+    if (literals.emplace(keyt(e->type, literal.value), objects.size()).second)
+      objects.push_back(
+        {"",
+         unique_name("string", used),
+         e->type,
+         true,
+         literal.to_array(),
+         &in});
+    return;
+  }
   if (is_symbol2t(e) && !is_code_type(e))
   {
     const irep_idt &id = to_symbol2t(e).thename;
@@ -76,11 +89,16 @@ void globalst::collect(const expr2tc &e)
        set->second});
     return;
   }
-  e->foreach_operand([&](const expr2tc &operand) { collect(operand); });
+  e->foreach_operand([&](const expr2tc &operand) { collect(operand, in); });
 }
 
 const globalst::objectt *globalst::find(const irep_idt &variable) const
 {
   const auto it = variables.find(variable);
   return it == variables.end() ? nullptr : &objects[it->second];
+}
+
+const globalst::objectt &globalst::find(const constant_string2t &literal) const
+{
+  return objects[literals.at(keyt(literal.type, literal.value))];
 }

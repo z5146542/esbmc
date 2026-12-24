@@ -46,8 +46,6 @@ const char *construct_name(constructt construct)
     return "scope";
   case constructt::statement:
     return "statement";
-  case constructt::string_literal:
-    return "string-literal";
   case constructt::structure:
     return "structure";
   case constructt::undefined_function:
