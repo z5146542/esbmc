@@ -245,11 +245,13 @@ public:
   left_out_visitort(
     const clang::ASTContext &context,
     std::multimap<irep_idt, refusalt> &refusals,
-    std::multimap<std::string, layoutt> &layouts)
+    std::multimap<std::string, layoutt> &layouts,
+    std::map<irep_idt, bool> &globals)
     : context(context),
       sources(context.getSourceManager()),
       refusals(refusals),
-      layouts(layouts)
+      layouts(layouts),
+      globals(globals)
   {
   }
 
@@ -257,16 +259,24 @@ public:
   {
     // One function can declare another in its body.
     const irep_idt outer = id;
-    llvm::SmallString<128> usr;
-    clang::index::generateUSRForDecl(function, usr);
-    id = usr.str().str();
+    id = name(function);
     const bool go_on = RecursiveASTVisitor::TraverseFunctionDecl(function);
     id = outer;
     return go_on;
   }
 
-  // No instruction comes from an expression outside a function, but for the
-  // initial value of a global variable, and those have no translation yet.
+  // A variable outside any function has its initial value for itself.
+  bool TraverseVarDecl(clang::VarDecl *variable)
+  {
+    const irep_idt outer = id;
+    if (id.empty())
+      id = name(variable);
+    const bool go_on = RecursiveASTVisitor::TraverseVarDecl(variable);
+    id = outer;
+    return go_on;
+  }
+
+  // No instruction comes from any other expression outside a function.
   bool TraverseStmt(clang::Stmt *statement, DataRecursionQueue *queue = nullptr)
   {
     return id.empty() || RecursiveASTVisitor::TraverseStmt(statement, queue);
@@ -287,6 +297,17 @@ public:
       latest.hasAttr<clang::DestructorAttr>())
       id = "c:@F@main"; // it runs without a call
     attributes(latest, function->getLocation());
+    return true;
+  }
+
+  bool VisitVarDecl(clang::VarDecl *variable)
+  {
+    if (variable->hasGlobalStorage())
+      globals[name(variable)] = variable->getType().isConstant(context);
+    if (variable->getTLSKind() != clang::VarDecl::TLS_None)
+      refuse(
+        {constructt::attribute, "a variable that each thread has for itself"},
+        variable->getLocation());
     return true;
   }
 
@@ -383,6 +404,20 @@ public:
     return true;
   }
 
+  // The front end forgets that a structure is constant, and this one has no
+  // name to ask clang's tree for.
+  bool VisitCompoundLiteralExpr(clang::CompoundLiteralExpr *literal)
+  {
+    const clang::QualType type = literal->getType();
+    if (
+      literal->isFileScope() && type.isConstant(context) &&
+      context.getBaseElementType(type)->isRecordType())
+      refuse(
+        {constructt::structure, "a constant structure without a name"},
+        literal->getBeginLoc());
+    return true;
+  }
+
   // Where a bit-field lies in its unit is lost in the GOTO program.
   bool VisitMemberExpr(clang::MemberExpr *member)
   {
@@ -413,8 +448,23 @@ private:
   const clang::SourceManager &sources;
   std::multimap<irep_idt, refusalt> &refusals;
   std::multimap<std::string, layoutt> &layouts;
-  /// The function that is gone through, or empty outside one
+  std::map<irep_idt, bool> &globals;
+  /// The function, or the variable outside one, that is gone through, or empty
   irep_idt id;
+
+  /// The front end's name for a function or a variable
+  static irep_idt name(const clang::Decl *declaration)
+  {
+    llvm::SmallString<128> usr;
+    clang::index::generateUSRForDecl(declaration, usr);
+    std::string id = usr.str().str();
+    const auto *variable = llvm::dyn_cast<clang::VarDecl>(declaration);
+    if (
+      variable && variable->isLocalVarDecl() &&
+      !variable->hasExternalStorage() && variable->getLocation().isMacroID())
+      id += "_m" + std::to_string(variable->getLocation().getRawEncoding());
+    return id;
+  }
 
   void attributes(const clang::Decl &of, clang::SourceLocation where)
   {
@@ -435,7 +485,7 @@ private:
           where);
   }
 
-  // A type outside a function counts as main()'s.
+  // What is outside a function and a variable counts as main()'s.
   void refuse(const refusedt &refused, clang::SourceLocation where)
   {
     const clang::PresumedLoc at = sources.getPresumedLoc(where);
@@ -456,7 +506,7 @@ bool c2gil_languaget::parse(const std::string &path)
 {
   if (clang_c_languaget::parse(path))
     return true;
-  left_out_visitort(AST->getASTContext(), refusals, layouts)
+  left_out_visitort(AST->getASTContext(), refusals, layouts, globals)
     .TraverseDecl(AST->getASTContext().getTranslationUnitDecl());
   return false;
 }
@@ -465,6 +515,7 @@ front_end_factst c2gil_languaget::facts(const contextt &context) const
 {
   front_end_factst facts;
   facts.left_out = refusals;
+  facts.globals = globals;
   const namespacet ns(context);
   context.foreach_operand([&](const symbolt &symbol) {
     const typet &type = symbol.get_type();

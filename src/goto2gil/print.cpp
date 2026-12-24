@@ -22,6 +22,12 @@ std::string quoted(const std::string &s)
   return out + "\"";
 }
 
+// The name that Gillian gives to the block of a global object
+std::string block_name(const std::string &name)
+{
+  return "$loc_" + name;
+}
+
 std::string text(const exprt &e);
 
 std::string separated(const std::vector<exprt> &es)
@@ -45,6 +51,8 @@ std::string text(const exprt &e)
     return integer2string(e.number) + "i";
   case exprt::kindt::string:
     return quoted(e.text);
+  case exprt::kindt::location:
+    return block_name(e.text);
   case exprt::kindt::boolean:
     return e.number.is_zero() ? "false" : "true";
   case exprt::kindt::undefined:
@@ -132,6 +140,16 @@ void print(const proct &p, std::ostream &out)
 std::string print(const programt &program)
 {
   std::ostringstream out;
+  if (!program.globals.empty())
+  {
+    out << "#begin_init_data\n[";
+    for (std::size_t i = 0; i < program.globals.size(); ++i)
+      out << (i ? ",\n " : "")
+          << "{\"loc\": " << quoted(block_name(program.globals[i]))
+          << ", \"kind\": \"var\", \"name\": " << quoted(program.globals[i])
+          << "}";
+    out << "]\n#end_init_data\n";
+  }
   out << "import ";
   for (std::size_t i = 0; i < program.imports.size(); ++i)
     out << (i ? ", " : "") << quoted(program.imports[i]);

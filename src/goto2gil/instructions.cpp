@@ -9,16 +9,18 @@ procedure_translatort::procedure_translatort(
   const goto_functionst &functions,
   const irep_idt &id,
   procedure_namest &procedures,
+  const globalst &globals,
   std::vector<refusalt> &refusals)
   : ns(ns),
     functions(functions),
     function(functions.function_map.at(id)),
     procedures(procedures),
+    globals(globals),
     refusals(refusals),
     locals(ns, function, refusals),
     names(ns)
 {
-  proc.name = procedures(id);
+  proc.name = id == "__ESBMC_main" ? procedures.start() : procedures(id);
 }
 
 gil::commandt &procedure_translatort::add(gil::commandt::kindt kind)
@@ -81,18 +83,21 @@ void procedure_translatort::allocate(
   assign(variable, call(runtime::allocate, {size}));
 }
 
-void procedure_translatort::allocate(
-  const std::string &variable,
-  const type2tc &type)
+gil::exprt procedure_translatort::bytes(const type2tc &type)
 {
   type2tc element = type;
   while (is_array_type(element))
     element = to_array_type(element).subtype;
   if (!is_structure(element, ns))
     type_of(element, ns);
-  allocate(
-    variable,
-    gil::list({gil::string("uint64"), gil::integer(size_of(type, ns))}));
+  return gil::list({gil::string("uint64"), gil::integer(size_of(type, ns))});
+}
+
+void procedure_translatort::allocate(
+  const std::string &variable,
+  const type2tc &type)
+{
+  allocate(variable, bytes(type));
 }
 
 void procedure_translatort::release(const irep_idt &variable)
@@ -135,6 +140,32 @@ gil::proct procedure_translatort::translate()
     refusing_at(
       here, [&] { translate(*it, next == body.end() ? nullptr : &*next); });
   }
+  return std::move(proc);
+}
+
+gil::proct procedure_translatort::start(const irep_idt &main)
+{
+  for (const globalst::objectt &object : globals.all())
+  {
+    const locationt &here = object.instruction->location;
+    line = std::strtoul(here.get_line().as_string().c_str(), nullptr, 10);
+    refusing_at(here, [&] {
+      if (!object.constant)
+        throw refusedt{
+          constructt::global_variable,
+          "whether " + object.name + " is constant is not known"};
+      const gil::exprt location = gil::location(object.name);
+      const gil::exprt block =
+        call(runtime::make_global, {location, bytes(object.type)});
+      store({true, block, object.type}, object.value, true);
+      call(runtime::finish_global, {location});
+    });
+  }
+  line = 0;
+  gil::commandt &command = add(gil::commandt::kindt::call);
+  command.target = "ret";
+  command.callee = procedures(main);
+  add(gil::commandt::kindt::return_);
   return std::move(proc);
 }
 

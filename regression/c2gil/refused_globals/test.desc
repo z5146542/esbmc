@@ -1,0 +1,16 @@
+CORE
+main.c
+
+main\.c:2: refused \[global-variable\]: the program does not define nowhere
+main\.c:3: refused \[attribute\]
+main\.c:5: refused \[attribute\]: the attribute weak
+main\.c:10: refused \[function-pointer\]
+main\.c:11: refused \[floating-point\]
+main\.c:15: refused \[bit-field\]
+main\.c:16: refused \[array\]
+main\.c:21: refused \[layout\]
+main\.c:26: refused \[structure\]: a constant structure without a name
+main\.c:34: refused \[global-variable\]: the program does not define nowhere
+main\.c:35: refused \[attribute\]: the attribute weak
+^(?![\s\S]*main\.c:(27|28|29): refused)
+CHECK_EXIT 1

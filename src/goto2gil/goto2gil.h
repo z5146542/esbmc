@@ -12,11 +12,15 @@
 /// What a front end knows and the GOTO program does not show
 struct front_end_factst
 {
-  /// What it left out of the program, by the function that has it
+  /// What it left out of the program, by the function that has it, or by the
+  /// variable that has it in its initial value
   std::multimap<irep_idt, refusalt> left_out;
   /// The structures and unions, by name, whose members the program puts
   /// elsewhere than the C compiler does
   std::set<irep_idt> misplaced;
+  /// The variables that are not a function's own, and whether each is
+  /// constant. The program does not say it of a structure.
+  std::map<irep_idt, bool> globals;
 };
 
 /// Translates a GOTO program of CHERI C, compiled for pure capabilities, to

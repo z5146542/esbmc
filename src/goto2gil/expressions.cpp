@@ -12,6 +12,19 @@ gil::exprt procedure_translatort::null()
   return gil::variable(result);
 }
 
+procedure_translatort::placet
+procedure_translatort::global(const globalst::objectt &object)
+{
+  return {
+    true,
+    call(
+      runtime::global,
+      {gil::location(object.name),
+       bytes(object.type),
+       gil::boolean(object.constant.value_or(true))}),
+    object.type};
+}
+
 gil::exprt procedure_translatort::variable(const symbol2t &symbol)
 {
   if (is_code_type(symbol.type))
@@ -20,7 +33,7 @@ gil::exprt procedure_translatort::variable(const symbol2t &symbol)
   if (declared && declared->static_lifetime)
     throw refusedt{
       constructt::global_variable,
-      "the variable " + declared->name.as_string() + " outlives its function"};
+      "the program does not define " + declared->name.as_string()};
   if (!locals.in_memory(symbol.thename))
     type_of(symbol.type, ns);
   return gil::variable(names.variable(symbol.thename));
@@ -294,6 +307,8 @@ procedure_translatort::placet procedure_translatort::place(const expr2tc &e)
   switch (e->expr_id)
   {
   case expr2t::symbol_id:
+    if (const auto *object = globals.find(to_symbol2t(e).thename))
+      return global(*object);
     return {
       locals.in_memory(to_symbol2t(e).thename),
       variable(to_symbol2t(e)),
@@ -392,9 +407,42 @@ gil::exprt procedure_translatort::fits(const overflow2t &product)
       {value(to_mul2t(e).side_1), most})});
 }
 
-void procedure_translatort::store(const placet &to, const expr2tc &e)
+// Whether every byte of the value is zero. Those of NULL are.
+static bool is_zero(const expr2tc &e)
+{
+  switch (e->expr_id)
+  {
+  case expr2t::constant_int_id:
+    return to_constant_int2t(e).value.is_zero();
+  case expr2t::constant_bool_id:
+    return !to_constant_bool2t(e).value;
+  case expr2t::symbol_id:
+    return is_pointer_type(e) && to_symbol2t(e).thename == "NULL";
+  case expr2t::typecast_id:
+    return is_zero(to_typecast2t(e).from);
+  case expr2t::constant_array_id:
+  case expr2t::constant_array_of_id:
+  case expr2t::constant_struct_id:
+  case expr2t::constant_union_id:
+  {
+    bool all = true;
+    e->foreach_operand(
+      [&all](const expr2tc &operand) { all = all && is_zero(operand); });
+    return all;
+  }
+  default:
+    return false;
+  }
+}
+
+void procedure_translatort::store(
+  const placet &to,
+  const expr2tc &e,
+  bool zeroed)
 {
   const type2tc type = ns.follow(to.type);
+  if (zeroed && is_zero(e))
+    return; // an array of zeros is no constant_array2t
   if (is_array_type(type))
   {
     if (!is_constant_array2t(e))
@@ -405,13 +453,16 @@ void procedure_translatort::store(const placet &to, const expr2tc &e)
     const gil::exprt start = sized(address(to), size_of(element, ns));
     for (std::size_t i = 0; i < values.size(); ++i)
     {
+      if (zeroed && is_zero(values[i]))
+        continue;
       const gil::exprt index =
         gil::list({gil::string("int64"), gil::integer(BigInt(i))});
       store(
         {true,
          i ? call(*runtime::operation(expr2t::add_id), {start, index}) : start,
          element},
-        values[i]);
+        values[i],
+        zeroed);
     }
   }
   else if (is_constant_struct2t(e))
@@ -422,15 +473,17 @@ void procedure_translatort::store(const placet &to, const expr2tc &e)
     if (names.size() != values.size())
       throw refusedt{constructt::structure, "a structure's initial value"};
     for (std::size_t i = 0; i < values.size(); ++i)
-      if (!is_padding_name(names[i].as_string()))
-        store(member(to, names[i]), values[i]);
+      if (
+        !is_padding_name(names[i].as_string()) &&
+        !(zeroed && is_zero(values[i])))
+        store(member(to, names[i]), values[i], zeroed);
   }
   else if (is_constant_union2t(e))
   {
     const constant_union2t &value = to_constant_union2t(e);
     if (value.init_field.empty() || value.datatype_members.size() != 1)
       throw refusedt{constructt::structure, "a union's initial value"};
-    store(member(to, value.init_field), value.datatype_members[0]);
+    store(member(to, value.init_field), value.datatype_members[0], zeroed);
   }
   else if (is_structure(type, ns))
     copy(address(to), object(e), type);

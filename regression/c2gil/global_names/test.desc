@@ -1,0 +1,8 @@
+CORE
+main.c
+
+"i__global_make"\(\$loc_count, [^;]*;\n\s+t\d+ := "i__global_finish"\(\$loc_count\);
+(t\d+) := "i__global_make"\(\$loc_count_2, [^;]*;\n\s+t\d+ := "i__store"\(\1, \{\{ "int32", 1i \}\}\);
+(t\d+) := "i__global_make"\(\$loc_count_3, [^;]*;\n\s+t\d+ := "i__store"\(\1, \{\{ "int32", 2i \}\}\);
+proc main_2\(\) \{[\s\S]*:= "main_2"\(\);[\s\S]*\};
+CHECK_EXIT 0

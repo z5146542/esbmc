@@ -1,4 +1,4 @@
-int g;
+extern int g;
 int main(void)
 {
   int x = 1;

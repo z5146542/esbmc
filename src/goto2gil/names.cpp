@@ -25,7 +25,7 @@ static std::string source_name(const irep_idt &id, const namespacet &ns)
   return text.substr(text.find_last_of("@:") + 1);
 }
 
-static std::string unique(const std::string &base, std::set<std::string> &used)
+std::string unique_name(const std::string &base, std::set<std::string> &used)
 {
   std::string name = base;
   for (unsigned n = 2; !used.insert(name).second; ++n)
@@ -39,11 +39,16 @@ procedure_namest::procedure_namest(const namespacet &ns) : ns(ns)
     used.insert(proc.name);
 }
 
+std::string procedure_namest::start()
+{
+  return unique_name("main", used);
+}
+
 std::string procedure_namest::operator()(const irep_idt &function)
 {
   auto [it, added] = names.emplace(function, "");
   if (added)
-    it->second = unique(gil_name(source_name(function, ns)), used);
+    it->second = unique_name(gil_name(source_name(function, ns)), used);
   return it->second;
 }
 
@@ -55,13 +60,13 @@ std::string local_namest::variable(const irep_idt &symbol)
 {
   auto [it, added] = variables.emplace(symbol, "");
   if (added)
-    it->second = unique(gil_name(source_name(symbol, ns)), used);
+    it->second = unique_name(gil_name(source_name(symbol, ns)), used);
   return it->second;
 }
 
 std::string local_namest::temporary()
 {
-  return unique("t" + std::to_string(temporaries++), used);
+  return unique_name("t" + std::to_string(temporaries++), used);
 }
 
 std::string local_namest::label_of(const void *target)

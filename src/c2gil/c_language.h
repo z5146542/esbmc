@@ -36,6 +36,7 @@ private:
   std::multimap<irep_idt, refusalt> refusals;
   /// By the place of the type's definition
   std::multimap<std::string, layoutt> layouts;
+  std::map<irep_idt, bool> globals;
 };
 
 languaget *new_c2gil_language();

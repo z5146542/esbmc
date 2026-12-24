@@ -13,6 +13,9 @@ const runtime_proct address = {"i__cheri_address_get", 1};
 const runtime_proct allocate = {"i__malloc", 1};
 const runtime_proct release = {"i__free", 1, true};
 const runtime_proct copy = {"i__memcpy", 3};
+const runtime_proct make_global = {"i__global_make", 2};
+const runtime_proct finish_global = {"i__global_finish", 1};
+const runtime_proct global = {"i__global", 3};
 
 const char *const null_action = "NULL";
 const char *const exit_name = "gil_exit";
@@ -115,7 +118,15 @@ const std::string &prelude()
 std::vector<runtime_proct> all()
 {
   std::vector<runtime_proct> procs = {
-    load, store, cast, value_of_bool, bool_of_value, address};
+    load,
+    store,
+    cast,
+    value_of_bool,
+    bool_of_value,
+    address,
+    make_global,
+    finish_global,
+    global};
   for (const auto &[id, proc] : operations)
     procs.push_back(proc);
   for (const auto &[name, proc] : functions)

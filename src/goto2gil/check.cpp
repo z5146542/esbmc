@@ -85,23 +85,22 @@ private:
 } // namespace
 
 void check_layouts(
-  const goto_functiont &function,
+  const goto_programt::instructiont &instruction,
   const std::set<irep_idt> &misplaced,
   const namespacet &ns,
   std::vector<refusalt> &refusals)
 {
   const layout_checkt check(misplaced, ns);
-  for (const auto &instruction : function.body.instructions)
-    for (const expr2tc &e : {instruction.code, instruction.guard})
-    {
-      const irep_idt name = check.used_in(e);
-      if (!name.empty())
-        refusals.push_back(
-          {constructt::layout,
-           "the front end does not lay out " + name.as_string() +
-             " as the C compiler does",
-           instruction.location});
-    }
+  for (const expr2tc &e : {instruction.code, instruction.guard})
+  {
+    const irep_idt name = check.used_in(e);
+    if (!name.empty())
+      refusals.push_back(
+        {constructt::layout,
+         "the front end does not lay out " + name.as_string() +
+           " as the C compiler does",
+         instruction.location});
+  }
 }
 
 std::vector<irep_idt> functions_to_translate(

@@ -20,7 +20,7 @@ std::vector<irep_idt> functions_to_translate(
 /// Refuses what depends on the layout of a type in @p misplaced: an object of
 /// it, its size, and a step of a pointer to it.
 void check_layouts(
-  const goto_functiont &function,
+  const goto_programt::instructiont &instruction,
   const std::set<irep_idt> &misplaced,
   const namespacet &ns,
   std::vector<refusalt> &refusals);

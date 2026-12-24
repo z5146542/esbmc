@@ -16,6 +16,7 @@ struct exprt
   {
     integer,
     string,
+    location,
     boolean,
     undefined,
     variable,
@@ -27,12 +28,14 @@ struct exprt
 
   kindt kind;
   BigInt number;               // integer, boolean (0 or 1)
-  std::string text;            // string, variable
+  std::string text;            // string, location, variable
   std::vector<exprt> operands; // the rest
 };
 
 exprt integer(const BigInt &n);
 exprt string(const std::string &s);
+/// The block of memory of the global object @p name
+exprt location(const std::string &name);
 exprt boolean(bool b);
 exprt undefined();
 exprt variable(const std::string &name);
@@ -81,6 +84,9 @@ struct proct
 
 struct programt
 {
+  /// The global objects. Gillian is told of them before the program: with one,
+  /// it keeps for each block what can be done to it.
+  std::vector<std::string> globals;
   std::vector<std::string> imports;
   std::vector<proct> procs;
 };

@@ -1,7 +1,7 @@
-static int counter;
+extern int counter;
 int main(void)
 {
-  static int kept;
+  static float kept;
   kept = 3;
   const char *text = "text";
   float half = 0.5f;

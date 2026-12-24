@@ -2,6 +2,7 @@
 #define ESBMC_GOTO2GIL_TRANSLATE_H
 
 #include <goto2gil/gil.h>
+#include <goto2gil/globals.h>
 #include <goto2gil/locals.h>
 #include <goto2gil/names.h>
 #include <goto2gil/refusal.h>
@@ -25,11 +26,17 @@ public:
     const goto_functionst &functions,
     const irep_idt &function,
     procedure_namest &procedures,
+    const globalst &globals,
     std::vector<refusalt> &refusals);
 
   /// The procedure. What has no translation is added to the refusals, and the
   /// procedure is then not to be used.
   gil::proct translate();
+
+  /// The procedure that a run of a program with global objects begins with,
+  /// from the front end's function that sets them: it makes them, gives each
+  /// its initial value and calls @p main.
+  gil::proct start(const irep_idt &main);
 
 private:
   using instructiont = goto_programt::instructiont;
@@ -46,6 +53,7 @@ private:
   const goto_functionst &functions;
   const goto_functiont &function;
   procedure_namest &procedures;
+  const globalst &globals;
   std::vector<refusalt> &refusals;
   localst locals;
   local_namest names;
@@ -72,6 +80,8 @@ private:
   /// A block for a local variable, which the GIL variable then points to
   void allocate(const std::string &variable, const gil::exprt &size);
   void allocate(const std::string &variable, const type2tc &type);
+  /// The size of an object of @p type, for the runtime
+  gil::exprt bytes(const type2tc &type);
   void release(const irep_idt &variable);
 
   // expressions.cpp
@@ -83,8 +93,10 @@ private:
   gil::exprt address(const placet &of);
   gil::exprt read(const placet &from);
   void write(const placet &to, const gil::exprt &value);
-  /// Gives @p to, of any type, the value of @p e
-  void store(const placet &to, const expr2tc &e);
+  /// Gives @p to, of any type, the value of @p e. If @p zeroed, every byte
+  /// there is zero already.
+  void store(const placet &to, const expr2tc &e, bool zeroed = false);
+  placet global(const globalst::objectt &object);
   /// The address of an object with the value of @p e, a structure or a union
   gil::exprt object(const expr2tc &e);
   void copy(const gil::exprt &to, const gil::exprt &from, const type2tc &type);

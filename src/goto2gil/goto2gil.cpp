@@ -1,4 +1,5 @@
 #include <goto2gil/check.h>
+#include <goto2gil/globals.h>
 #include <goto2gil/goto2gil.h>
 #include <goto2gil/translate.h>
 
@@ -41,16 +42,37 @@ gil::programt goto2gilt::translate(const front_end_factst &facts) const
   gil::programt program;
   program.imports = runtime::imports();
 
-  procedure_namest procedures(ns);
-  for (const irep_idt &id : functions_to_translate(functions, ns, refusals))
-  {
-    program.procs.push_back(
-      procedure_translatort(ns, functions, id, procedures, refusals)
-        .translate());
-    check_layouts(functions.function_map.at(id), facts.misplaced, ns, refusals);
+  const auto left_out = [&](const irep_idt &id) {
     const auto [first, last] = facts.left_out.equal_range(id);
     for (auto it = first; it != last; ++it)
       refusals.push_back(it->second);
+  };
+
+  const std::vector<irep_idt> reached =
+    functions_to_translate(functions, ns, refusals);
+  const globalst globals(functions, reached, facts.globals, ns);
+  procedure_namest procedures(ns);
+  if (!globals.all().empty())
+    program.procs.push_back(
+      procedure_translatort(
+        ns, functions, "__ESBMC_main", procedures, globals, refusals)
+        .start(reached.front()));
+  for (const globalst::objectt &object : globals.all())
+  {
+    program.globals.push_back(object.name);
+    check_layouts(*object.instruction, facts.misplaced, ns, refusals);
+    left_out(object.variable);
+  }
+
+  for (const irep_idt &id : reached)
+  {
+    program.procs.push_back(
+      procedure_translatort(ns, functions, id, procedures, globals, refusals)
+        .translate());
+    for (const auto &instruction :
+         functions.function_map.at(id).body.instructions)
+      check_layouts(instruction, facts.misplaced, ns, refusals);
+    left_out(id);
   }
 
   if (!refusals.empty())

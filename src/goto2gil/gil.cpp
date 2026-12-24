@@ -12,6 +12,11 @@ exprt string(const std::string &s)
   return {exprt::kindt::string, 0, s, {}};
 }
 
+exprt location(const std::string &name)
+{
+  return {exprt::kindt::location, 0, name, {}};
+}
+
 exprt boolean(bool b)
 {
   return {exprt::kindt::boolean, b ? 1 : 0, "", {}};

@@ -1,0 +1,21 @@
+CORE
+main.c
+
+"i__global"\(\$loc_one, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_two, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_numbers, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_rows, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_pair, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_pairs, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_kept, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_in_macro, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_mixed, \{\{ "uint64", \d+i \}\}, false\);
+"i__global"\(\$loc_pointer, \{\{ "uint64", \d+i \}\}, false\);
+"i__global"\(\$loc_variable, \{\{ "uint64", \d+i \}\}, false\);
+"i__global"\(\$loc_fixed_pointer, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_inside, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_unnamed, \{\{ "uint64", \d+i \}\}, false\);
+"i__global"\(\$loc_compound_literal, \{\{ "uint64", \d+i \}\}, true\);
+"i__global"\(\$loc_changeable, \{\{ "uint64", \d+i \}\}, false\);
+"i__global"\(\$loc_compound_literal_2, \{\{ "uint64", \d+i \}\}, false\);
+CHECK_EXIT 0

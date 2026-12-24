@@ -12,11 +12,19 @@
 /// word that GIL gives a meaning.
 std::string gil_name(const std::string &name);
 
+/// @p base, or @p base with a number, so that it is not in @p used, which then
+/// has it
+std::string unique_name(const std::string &base, std::set<std::string> &used);
+
 /// The names of the procedures that the program's functions become
 class procedure_namest
 {
 public:
   explicit procedure_namest(const namespacet &ns);
+
+  /// The procedure that a run begins with. If it is not main() itself, it is to
+  /// be asked for before any other, and main() gets another name.
+  std::string start();
 
   /// main() keeps its name. A function that has the name of a procedure of the
   /// runtime gets another.

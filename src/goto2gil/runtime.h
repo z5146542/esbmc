@@ -29,6 +29,13 @@ extern const runtime_proct allocate;      // (bytes)
 extern const runtime_proct release;       // (capability)
 extern const runtime_proct copy;          // (to, from, bytes)
 
+// A global object, by its location. make_global() makes a block of zeros and
+// answers a capability that can write to it. After finish_global() nothing can
+// free the block. The capability of a constant object cannot write to it.
+extern const runtime_proct make_global;   // (location, bytes)
+extern const runtime_proct finish_global; // (location)
+extern const runtime_proct global;        // (location, bytes, whether constant)
+
 /// The memory action that gives NULL, the only one a program names
 extern const char *const null_action;
 

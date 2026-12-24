@@ -1,0 +1,10 @@
+CORE
+main.c
+
+(t\d+) := "i__global_make"\(\$loc_big, \{\{ "uint64", 4000i \}\}\);\n\s+(t\d+) := "i__unops_cast"\(4i, \1\);\n\s+(t\d+) := "i__binops_add"\(\2, \{\{ "int64", 999i \}\}\);\n\s+t\d+ := "i__store"\(\3, \{\{ "int32", 4i \}\}\);\n\s+t\d+ := "i__global_finish"\(\$loc_big\);
+(t\d+) := "i__global_make"\(\$loc_pairs, \{\{ "uint64", 16i \}\}\);\n\s+(t\d+) := "i__unops_cast"\(8i, \1\);\n\s+(t\d+) := "i__unops_cast"\(1i, \2\);\n\s+(t\d+) := "i__binops_add"\(\3, \{\{ "int64", 4i \}\}\);\n\s+t\d+ := "i__store"\(\4, \{\{ "int32", 5i \}\}\);\n\s+t\d+ := "i__global_finish"
+"i__global_make"\(\$loc_ahead, [^;]*;\n\s+(t\d+) := "i__global"\(\$loc_later, \{\{ "uint64", 12i \}\}, false\);
+"i__global_make"\(\$loc_nothing, [^;]*;\n\s+t\d+ := "i__global_finish"
+(t\d+) := "i__global_make"\(\$loc_truth, [^;]*;\n\s+(t\d+) := "i__unops_cast"\("uint8", \{\{ "int32", 1i \}\}\);\n\s+t\d+ := "i__store"\(\1, \2\);
+(t\d+) := "i__global_make"\(\$loc_self, [^;]*;\n\s+(t\d+) := "i__global"\(\$loc_self, [^;]*;\n\s+t\d+ := "i__store"\(\1, \2\);
+CHECK_EXIT 0
