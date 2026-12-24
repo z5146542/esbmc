@@ -1,0 +1,6 @@
+CORE
+main.c
+-o out.gil
+CHECK_FILE out.gil absent ^\s*(none|assume|ret|List) := \{\{ "int32", [1-4]i
+CHECK_FILE out.gil contains := \{\{ "int32", 3i \}\};
+CHECK_EXIT 0

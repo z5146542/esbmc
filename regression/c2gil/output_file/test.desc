@@ -1,0 +1,5 @@
+CORE
+main.c
+-o out.gil
+CHECK_FILE out.gil contains ^proc main\(\) \{$
+CHECK_EXIT 0

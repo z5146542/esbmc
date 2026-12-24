@@ -1,0 +1,5 @@
+CORE
+main.c
+
+main\.c:3: refused \[floating-point\]
+CHECK_EXIT 1

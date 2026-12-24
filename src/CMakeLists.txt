@@ -45,6 +45,9 @@ add_subdirectory(esbmc)
 add_subdirectory(goto2c)
 add_subdirectory(goto2lean)
 add_subdirectory(goto2gil)
+if(ESBMC_CHERI_CLANG)
+  add_subdirectory(c2gil)
+endif()
 
 # ESBMC:: aliases for the libraries another project links against
 foreach(esbmc_target

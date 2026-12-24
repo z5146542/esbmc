@@ -1,0 +1,5 @@
+CORE
+main.c
+
+(t\d+) := "i__free"\(p\);\s*p := \1;$
+CHECK_EXIT 0

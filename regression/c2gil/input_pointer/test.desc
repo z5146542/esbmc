@@ -1,0 +1,5 @@
+CORE
+main.c
+
+main\.c:4: refused \[nondet-pointer\]
+CHECK_EXIT 1

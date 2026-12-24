@@ -1,0 +1,8 @@
+CORE
+main.c
+
+^proc f\(p\) \{[^}]*goto \[[^\]]*\] l\d+ l\d+;[^}]*"i__load"\(p, "int32"\)
+^proc g\(p\) \{[^}]*goto \[[^\]]*\] l\d+ l\d+;[^}]*"i__load"\(p, "int32"\)
+^proc h\(p\) \{[^}]*goto \[[^\]]*\] l\d+ l\d+;[^}]*"i__load"\(p, "int32"\)
+^proc h\(p\) \{[^}]*"i__load"\(p, "int32"\);\s*(t\d+) := t\d+;\s*goto (l\d+);\s*l\d+:\s*\1 := \{\{ "int32", 0i \}\};\s*\2:
+CHECK_EXIT 0

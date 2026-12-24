@@ -1,0 +1,6 @@
+CORE
+main.c
+-o out.gil
+CHECK_FILE out.gil absent ^\s*(l\d+):[^$]*^\s*\1:
+CHECK_FILE out.gil contains assert \(t\d+\);[^$]*assert \(t\d+\);
+CHECK_EXIT 0

@@ -1,0 +1,5 @@
+CORE
+main.c
+
+main\.c:1: refused \[main-parameters\]
+CHECK_EXIT 1

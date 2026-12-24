@@ -1,0 +1,5 @@
+CORE
+main.c
+-o out.gil
+main symbol `main' not found
+CHECK_EXIT 1

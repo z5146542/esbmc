@@ -1,0 +1,9 @@
+CORE
+main.c
+
+^import "unops_common\.gil", 
+^proc main\(\) \{$
+^proc add\(a, b\) \{$
+^\s*(l\d+:\s*)?t\d+ := "add"\(\{\{ "int32", 2i \}\}, \{\{ "int32", -3i \}\}\);$
+^\s*\(\* line 3 \*\)$
+CHECK_EXIT 0

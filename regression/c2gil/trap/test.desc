@@ -1,0 +1,7 @@
+CORE
+main.c
+-o out.gil
+CHECK_FILE out.gil contains ^\s*(l\d+:\s*)?t\d+ := "i__trap"\(\);$
+CHECK_FILE out.gil contains ^\s*(l\d+:\s*)?t\d+ := "abort"\(\);$
+CHECK_FILE out.gil absent assume
+CHECK_EXIT 0

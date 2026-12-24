@@ -1,0 +1,7 @@
+CORE
+main.c
+
+(t\d+) := fresh_svar\(\);\s*assume_type \(\1, Int\);\s*assume \(\(\(-32768i i<= \1\) and \(\1 i<= 32767i\)\)\);[^$]*\{\{ "int16", \1 \}\};
+(t\d+) := fresh_svar\(\);\s*assume_type \(\1, Int\);\s*assume \(\(\(-9223372036854775808i i<= \1\) and \(\1 i<= 9223372036854775807i\)\)\);[^$]*\{\{ "int64", \1 \}\};
+(t\d+) := fresh_svar\(\);\s*assume_type \(\1, Int\);\s*assume \(\(\(0i i<= \1\) and \(\1 i<= 1i\)\)\);[^$]*\{\{ "int32", \1 \}\};
+CHECK_EXIT 0

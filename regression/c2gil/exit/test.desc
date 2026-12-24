@@ -1,0 +1,5 @@
+CORE
+main.c
+
+main\.c:6: refused \[exit\]
+CHECK_EXIT 1

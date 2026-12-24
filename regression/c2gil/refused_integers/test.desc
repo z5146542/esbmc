@@ -1,0 +1,8 @@
+CORE
+main.c
+
+main\.c:8: refused \[int128\]
+main\.c:9: refused \[int128\]
+main\.c:10: refused \[integer-to-pointer\]
+main\.c:12: refused \[integer-to-pointer\]
+CHECK_EXIT 1

@@ -1,0 +1,6 @@
+CORE
+main.c
+
+^\s*y := undefined;$
+^\s*(l\d+:\s*)?ret := undefined;$
+CHECK_EXIT 0

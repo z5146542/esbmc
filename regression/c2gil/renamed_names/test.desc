@@ -1,0 +1,5 @@
+CORE
+main.c
+
+^proc sum\((\w+), (\w+)\) \{[^}]*^\s*(\w+) := \1;[^}]*^\s*(\w+) := \2;[^}]*"i__binops_add"\(\3, \4\);
+CHECK_EXIT 0

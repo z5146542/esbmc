@@ -1,0 +1,6 @@
+CORE
+main.c
+
+(t\d+) := "i__unops_cast"\("uint32", v\);\s*(t\d+) := "i__unops_cast"\("int32", \1\);\s*(t\d+) := "i__unops_cast"\("uint32", i\);\s*(t\d+) := "i__unops_cast"\("int32", \3\);\s*(t\d+) := "i__binops_sub"\(\2, \4\);\s*
+(t\d+) := "i__unops_cast"\("int64", v\);\s*(t\d+) := "i__binops_add"\(\1, l\);\s*(t\d+) := "i__unops_cast"\("uint16", \2\);\s*v := \3;
+CHECK_EXIT 0

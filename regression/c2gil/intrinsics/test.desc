@@ -1,0 +1,9 @@
+CORE
+main.c
+
+"i__cheri_bounds_set"\(p, \{\{ "uint64", 8i \}\}\);
+"i__cheri_tag_get"\(q\);
+"i__cheri_length_get"\(q\);
+"i__cheri_address_get"\(q\);
+"i__cheri_base_get"\(p\);
+CHECK_EXIT 0

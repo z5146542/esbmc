@@ -1,0 +1,5 @@
+CORE
+main.c
+
+^\s*(t\d+) := "i__load"\(pp, "cap"\);\s*t\d+ := "i__store"\(\1, \{\{ "int32", 7i \}\}\);$
+CHECK_EXIT 0

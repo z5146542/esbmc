@@ -1,0 +1,6 @@
+CORE
+main.c
+
+^\s*(t\d+) := "i__load"\(pp, "cap"\);\s*(t\d+) := "i__unops_cast"\(8i, \1\);\s*t\d+ := "i__binops_add"\(\2, 
+^\s*(t\d+) := "i__unops_cast"\(1i, c\);\s*t\d+ := "i__binops_add"\(\1, 
+CHECK_EXIT 0

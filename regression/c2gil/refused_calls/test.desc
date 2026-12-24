@@ -1,0 +1,8 @@
+CORE
+main.c
+
+main\.c:13: refused \[function-pointer\]
+main\.c:14: refused \[function-pointer\]
+main\.c:16: refused \[undefined-function\]
+main\.c:17: refused \[output\]
+CHECK_EXIT 1

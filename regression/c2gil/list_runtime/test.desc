@@ -1,0 +1,7 @@
+CORE
+main.c
+--list-runtime
+^i__load 2$
+^i__malloc 1$
+^i__memcpy 3$
+CHECK_EXIT 0
