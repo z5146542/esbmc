@@ -2,9 +2,9 @@
 #include <util/arith/mp_arith.h>
 
 #include <algorithm>
-#include <cassert>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 
 namespace gil
 {
@@ -60,8 +60,7 @@ std::string text(const exprt &e)
   case exprt::kindt::at_most:
     return infix(e, "i<=");
   }
-  assert(!"unknown GIL expression");
-  return "";
+  throw std::logic_error("unknown GIL expression");
 }
 
 std::string text(const commandt &c)
@@ -93,8 +92,7 @@ std::string text(const commandt &c)
   case commandt::kindt::return_:
     return "return";
   }
-  assert(!"unknown GIL command");
-  return "";
+  throw std::logic_error("unknown GIL command");
 }
 
 // The column that commands start in, unless their label is longer.

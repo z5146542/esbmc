@@ -1,8 +1,8 @@
 #include <goto2gil/translate.h>
 #include <irep2/irep2_utils.h>
 
-#include <cassert>
 #include <cstdlib>
+#include <stdexcept>
 
 procedure_translatort::procedure_translatort(
   const namespacet &ns,
@@ -43,7 +43,8 @@ gil::exprt procedure_translatort::call(
   const runtime_proct &callee,
   const std::vector<gil::exprt> &arguments)
 {
-  assert(arguments.size() == callee.arguments);
+  if (arguments.size() != callee.arguments)
+    throw std::logic_error(std::string("wrong call of ") + callee.name);
   const std::string result = names.temporary();
   gil::commandt &c = add(gil::commandt::kindt::call);
   c.target = result;
@@ -382,7 +383,7 @@ void procedure_translatort::function_call(const code_function_call2t &c)
   if (is_structure(callee_type.ret_type, ns))
   {
     if (!is_nil_expr(c.ret))
-      copy(place(c.ret).where, gil::variable(result), callee_type.ret_type);
+      copy(address(place(c.ret)), gil::variable(result), callee_type.ret_type);
     call(runtime::release, {gil::variable(result)});
   }
   else if (!is_nil_expr(c.ret))

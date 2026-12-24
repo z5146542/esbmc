@@ -3,8 +3,6 @@
 #include <util/expr/type_byte_size.h>
 #include <util/irep/pad_names.h>
 
-#include <cassert>
-
 gil::exprt procedure_translatort::null()
 {
   const std::string result = names.temporary();
@@ -95,11 +93,7 @@ gil::exprt procedure_translatort::value(const expr2tc &e)
     return read(place(e));
 
   case expr2t::address_of_id:
-  {
-    const placet at = place(to_address_of2t(e).ptr_obj);
-    assert(at.in_memory);
-    return at.where;
-  }
+    return address(place(to_address_of2t(e).ptr_obj));
 
   case expr2t::typecast_id:
   {
@@ -309,7 +303,9 @@ procedure_translatort::placet procedure_translatort::place(const expr2tc &e)
   case expr2t::index_id:
   {
     const index2t &index = to_index2t(e);
-    const gil::exprt array = place(index.source_value).where;
+    if (!is_array_type(index.source_value))
+      throw refusedt{constructt::expression, "an index into no array"};
+    const gil::exprt array = address(place(index.source_value));
     if (
       is_constant_int2t(index.index) &&
       to_constant_int2t(index.index).value.is_zero())
@@ -332,6 +328,13 @@ procedure_translatort::placet procedure_translatort::place(const expr2tc &e)
     throw refusedt{
       constructt::expression, get_expr_id(e) + " as the place of a value"};
   }
+}
+
+gil::exprt procedure_translatort::address(const placet &of)
+{
+  if (!of.in_memory)
+    throw refusedt{constructt::expression, "the address of a plain variable"};
+  return of.where;
 }
 
 gil::exprt procedure_translatort::read(const placet &from)
@@ -399,7 +402,7 @@ void procedure_translatort::store(const placet &to, const expr2tc &e)
     const type2tc &element = to_array_type(type).subtype;
     const std::vector<expr2tc> &values =
       to_constant_array2t(e).datatype_members;
-    const gil::exprt start = sized(to.where, size_of(element, ns));
+    const gil::exprt start = sized(address(to), size_of(element, ns));
     for (std::size_t i = 0; i < values.size(); ++i)
     {
       const gil::exprt index =
@@ -430,7 +433,7 @@ void procedure_translatort::store(const placet &to, const expr2tc &e)
     store(member(to, value.init_field), value.datatype_members[0]);
   }
   else if (is_structure(type, ns))
-    copy(to.where, object(e), type);
+    copy(address(to), object(e), type);
   else
     write(to, convert(value(e), e->type, type));
 }
@@ -440,9 +443,7 @@ gil::exprt procedure_translatort::object(const expr2tc &e)
   if (is_constant_struct2t(e) || is_constant_union2t(e) || is_sideeffect2t(e))
     throw refusedt{
       constructt::structure, "a structure's value inside an expression"};
-  const placet at = place(e);
-  assert(at.in_memory);
-  return at.where;
+  return address(place(e));
 }
 
 void procedure_translatort::copy(
@@ -459,18 +460,19 @@ procedure_translatort::placet
 procedure_translatort::member(const placet &of, const irep_idt &name)
 {
   const type2tc type = ns.follow(of.type);
+  const gil::exprt start = address(of);
   const BigInt bits = member_offset_bits(type, name, &ns);
   if (!(bits % 8).is_zero())
     throw refusedt{constructt::bit_field, "a member between two bytes"};
   const type2tc of_member = struct_union_members(
     type)[struct_union_get_component_number(type, name).value()];
   if (bits.is_zero())
-    return {true, of.where, of_member};
+    return {true, start, of_member};
   const gil::exprt offset =
     gil::list({gil::string("int64"), gil::integer(bits / 8)});
   return {
     true,
-    call(*runtime::operation(expr2t::add_id), {sized(of.where, 1), offset}),
+    call(*runtime::operation(expr2t::add_id), {sized(start, 1), offset}),
     of_member};
 }
 

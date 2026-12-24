@@ -1,7 +1,5 @@
 #include <goto2gil/refusal.h>
 
-#include <cassert>
-
 const char *construct_name(constructt construct)
 {
   switch (construct)
@@ -57,8 +55,7 @@ const char *construct_name(constructt construct)
   case constructt::variadic_function:
     return "variadic-function";
   }
-  assert(!"unknown construct");
-  return "";
+  throw std::logic_error("unknown construct");
 }
 
 std::string refusalt::text() const

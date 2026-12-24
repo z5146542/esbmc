@@ -79,6 +79,8 @@ private:
   /// The value of a condition, as a GIL boolean
   gil::exprt truth(const expr2tc &e);
   placet place(const expr2tc &e);
+  /// Where @p of is, which must be in memory
+  gil::exprt address(const placet &of);
   gil::exprt read(const placet &from);
   void write(const placet &to, const gil::exprt &value);
   /// Gives @p to, of any type, the value of @p e
