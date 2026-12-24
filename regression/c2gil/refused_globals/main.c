@@ -27,11 +27,18 @@ const struct bits *constant = &(const struct bits){0};
 int *unused = &nowhere;
 _Thread_local int unused_own;
 float unused_half = 0.5f;
+int chosen = 1 + _Generic(1, int : 1, long : 2);
+struct pair
+{
+  int first, second;
+} pair = {1, .second = 2 ?: 3};
+int unused_chosen = _Generic(1, int : 1, long : 2);
 int main(void)
 {
   int n = *to_nowhere + own + *to_weak + (pointer != 0) + (half > 0) + flexible.n;
   n += sizeof(bits = bits);
   n += nowhere;
+  n += chosen + pair.second;
   n += weak;
   bits = bits;
   return n + odd.i + (constant != 0);
