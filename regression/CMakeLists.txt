@@ -889,3 +889,9 @@ foreach(_t IN LISTS _very_slow_regression_tests)
         esbmc_set_regression_environment(${_t} ${ESBMC_REGRESS_TIMEOUT_VERY_SLOW})
     endif()
 endforeach()
+
+# These tests run c2gil and not esbmc, so they come after every other suite.
+if(TARGET c2gil)
+    set(ESBMC_BIN "$<TARGET_FILE:c2gil>")
+    add_esbmc_regression(c2gil "CORE")
+endif()
