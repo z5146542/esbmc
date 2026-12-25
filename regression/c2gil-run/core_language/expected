@@ -42,7 +42,7 @@ trap_twin                 both  trap
 trap_twin2                both  abort
 shifts                    both  ok
 shifts_twin               both  undefined_behaviour
-shifts_twin2              both  operator
+shifts_twin2              both  address_as_number
 double_free_alias         both  after
 double_free_alias_twin    both  ok
 double_free_memory        both  after

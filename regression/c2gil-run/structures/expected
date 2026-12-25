@@ -32,5 +32,5 @@ byte_copy_twin        both  assert
 aligned               both  ok
 aligned_twin          both  assert
 aligned_address       both  ok
-aligned_address_twin  both  operator
-aligned_mask          both  operator
+aligned_address_twin  both  address_as_number
+aligned_mask          both  address_as_number

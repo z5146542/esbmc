@@ -2,7 +2,7 @@
 
 These tests need a checkout of Gillian with the CHERI instance, `Gillian-CHERI/`:
 the branch `cse-port` of https://github.com/z5146542/Gillian. The tables hold at
-its commit `621cb805`. Without the checkout the tests are skipped.
+its commit `c4a4759d`. Without the checkout the tests are skipped.
 
 `regression/c2gil/` tests the text that `c2gil` prints. The tests here compile a C
 program, run what was printed, and compare how the run ends with what C says. Each
