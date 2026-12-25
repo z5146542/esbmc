@@ -35,6 +35,7 @@ program, as JSON:
   variables and the types of its parameters, and the type of its result.
   `refused` is one whose procedure only fails, `declared` one that is called and
   has no procedure.
+  `variables` has the types of the variables that an annotation in it can name.
 - `globals`: the block and the type of each global variable that is used. `in`
   is the function whose static variable it is.
 - `strings`: the block and the bytes of each string literal that is used.

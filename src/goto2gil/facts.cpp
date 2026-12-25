@@ -96,6 +96,12 @@ public:
       out["parameters"].push_back(parameter);
     }
     out["result"] = type(code.ret_type);
+    // The procedure of a refused function has no annotation.
+    if (!f.refused)
+      for (const auto &[id, variable] : f.variables)
+        out["variables"].push_back(
+          {{"variable", variable},
+           {"type", type(ns.lookup(id)->get_type2())}});
     return out;
   }
 

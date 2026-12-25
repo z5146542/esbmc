@@ -38,12 +38,6 @@ void add_left_out(
   for (auto it = first; it != last; ++it)
     refusals.push_back(it->second);
 }
-
-translationt::functiont
-translated(const irep_idt &id, const gil::proct &proc, bool refused = false)
-{
-  return {id, proc.name, proc.parameters, refused, false};
-}
 } // namespace
 
 goto2gilt::goto2gilt(const namespacet &ns, const goto_functionst &functions)
@@ -76,9 +70,14 @@ translationt goto2gilt::translate(const front_end_factst &facts) const
   std::vector<translationt::functiont> translations;
   for (const irep_idt &id : reached)
   {
-    program.procs.push_back(
-      procedure(id, facts, false, globals, procedures, refusals));
-    translations.push_back(translated(id, program.procs.back()));
+    program.procs.push_back(procedure(
+      id,
+      facts,
+      false,
+      globals,
+      procedures,
+      translations.emplace_back(),
+      refusals));
   }
 
   if (!refusals.empty())
@@ -102,8 +101,14 @@ translationt goto2gilt::translate_all(const front_end_factst &facts) const
   for (const irep_idt &id : reached)
   {
     std::vector<refusalt> refusals;
-    gil::proct proc = procedure(id, facts, true, globals, procedures, refusals);
-    translations.push_back(translated(id, proc, !refusals.empty()));
+    gil::proct proc = procedure(
+      id,
+      facts,
+      true,
+      globals,
+      procedures,
+      translations.emplace_back(),
+      refusals);
     if (refusals.empty())
       for (const irep_idt &called :
            declared_functions_called(id, functions, ns))
@@ -167,6 +172,7 @@ gil::proct goto2gilt::procedure(
   bool declared,
   const globalst &globals,
   procedure_namest &procedures,
+  translationt::functiont &translated,
   std::vector<refusalt> &refusals) const
 {
   check_calls(id, functions, facts, declared, ns, refusals);
@@ -191,5 +197,12 @@ gil::proct goto2gilt::procedure(
        functions.function_map.at(id).body.instructions)
     check_layouts(instruction, facts.misplaced, ns, refusals);
   add_left_out(facts, id, refusals);
+  translated = {
+    id,
+    proc.name,
+    proc.parameters,
+    !refusals.empty(),
+    false,
+    translator.named()};
   return proc;
 }

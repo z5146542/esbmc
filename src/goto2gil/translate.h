@@ -43,6 +43,12 @@ public:
     return locals.in_memory(variable);
   }
 
+  /// The variables that some annotation can name, each with its GIL variable
+  const std::vector<std::pair<irep_idt, std::string>> &named() const
+  {
+    return annotated;
+  }
+
 private:
   using instructiont = goto_programt::instructiont;
 
@@ -79,6 +85,7 @@ private:
 
   /// The commands that the annotations have become, by instruction
   std::map<const instructiont *, std::size_t> annotations;
+  std::vector<std::pair<irep_idt, std::string>> annotated;
 
   template <typename F>
   void refusing_at(const locationt &location, F &&translate);

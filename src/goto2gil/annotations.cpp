@@ -45,10 +45,16 @@ gil::exprt procedure_translatort::visible(const instructiont &at)
 {
   std::vector<gil::exprt> out;
   for (const irep_idt &variable : locals.visible_at(at))
+  {
+    const std::string gil_variable = names.variable(variable);
     out.push_back(gil::list(
       {gil::string(ns.lookup(variable)->name.as_string()),
-       gil::string(names.variable(variable)),
+       gil::string(gil_variable),
        gil::string(locals.in_memory(variable) ? "block" : "value")}));
+    const std::pair both_names(variable, gil_variable);
+    if (std::count(annotated.begin(), annotated.end(), both_names) == 0)
+      annotated.push_back(both_names);
+  }
   return gil::list(out);
 }
 

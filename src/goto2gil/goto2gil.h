@@ -81,6 +81,8 @@ struct translationt
     bool refused = false;
     /// It has no body, and so no procedure
     bool declared = false;
+    /// The variables that some annotation can name, each with its GIL variable
+    std::vector<std::pair<irep_idt, std::string>> variables = {};
   };
 
   gil::programt program;
@@ -122,14 +124,16 @@ private:
     std::vector<refusalt> &refusals) const;
 
   /// Adds to @p refusals what is refused in the function @p id. The name and
-  /// the parameters of the procedure are right all the same. Without
-  /// @p declared, a call of a function that is only declared is refused.
+  /// the parameters of the procedure are right all the same, and @p translated
+  /// has them. Without @p declared, a call of a function that is only declared
+  /// is refused.
   gil::proct procedure(
     const irep_idt &id,
     const front_end_factst &facts,
     bool declared,
     const globalst &globals,
     procedure_namest &procedures,
+    translationt::functiont &translated,
     std::vector<refusalt> &refusals) const;
 };
 

@@ -1,0 +1,7 @@
+CORE
+main.c
+--all-functions -o out.gil --facts /dev/stdout
+^  \{"name":"sum",[^\n]*"result":"int32","variables":\[\{"variable":"n","type":"uint32"\},\{"variable":"start","type":\{"struct":"pair"\}\},\{"variable":"bytes","type":\{"pointer":"uint8"\}\},\{"variable":"unseen","type":"int64"\},\{"variable":"s","type":"uint16"\},\{"variable":"seen","type":\{"array":"int32","length":2\}\},\{"variable":"taken","type":"int32"\},\{"variable":"p","type":\{"pointer":"int32"\}\},\{"variable":"more","type":"_Bool"\},\{"variable":"n_2","type":"int32"\}\]\},$
+^  \{"name":"without","procedure":"without","refused":false,"parameters":\[[^\]]*\],"result":"int32"\},$
+^  \{"name":"refused","procedure":"refused","refused":true,"parameters":\[[^\]]*\],"result":\{"other":"[^"]*"\}\}\],$
+CHECK_EXIT 2
