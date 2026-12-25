@@ -2,7 +2,7 @@
 
 These tests need a checkout of Gillian with the CHERI instance, `Gillian-CHERI/`:
 the branch `cse-port` of https://github.com/z5146542/Gillian. The tables hold at
-its commit `3abcebe6`. Without the checkout the tests are skipped.
+its commit `621cb805`. Without the checkout the tests are skipped.
 
 `regression/c2gil/` tests the text that `c2gil` prints. The tests here compile a C
 program, run what was printed, and compare how the run ends with what C says. Each
@@ -28,7 +28,7 @@ The instance is run through `dune exec` in that checkout, unless `GILLIAN_CHERI`
 names its built program. Set it for a parallel `ctest`: two runs of `dune` in one
 checkout lock each other out.
 
-The compiled programs are not kept here. The scripts that compile a table's
-programs and name an ending are Gillian's, `examples/compiled/compile.sh` and
-`scripts/testPrograms.sh` in `Gillian-CHERI/`. The programs that evaluate the
-instance, not the compiler, are there too, with their GIL.
+The compiled programs are not kept here. The script that compiles a table's
+programs, runs them and names an ending is Gillian's,
+`Gillian-CHERI/scripts/testPrograms.sh`. The programs that evaluate the instance,
+not the compiler, are there too.

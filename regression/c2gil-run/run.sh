@@ -12,11 +12,8 @@ if [ -z "${GILLIAN_DIR:-}" ]; then
 fi
 [ $# = 2 ] || { echo "usage: run.sh C2GIL DIRECTORY"; exit 2; }
 
-instance=$GILLIAN_DIR/Gillian-CHERI
-work=$(mktemp -d) || exit 1
-trap 'rm -rf "$work"' EXIT
-programs=$work/$(basename "$2")
-cp -r "$(cd "$(dirname "$0")" && pwd)/$(basename "$2")" "$programs" || exit 1
-
-C2GIL=$1 "$instance/examples/compiled/compile.sh" "$programs" || exit 1
-"$instance/scripts/testPrograms.sh" "$programs"
+# The script changes its directory.
+C2GIL=$(realpath "$1") || exit 1
+export C2GIL
+programs=$(cd "$(dirname "$0")" && pwd)/$(basename "$2")
+"$GILLIAN_DIR/Gillian-CHERI/scripts/testPrograms.sh" "$programs"
