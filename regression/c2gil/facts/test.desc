@@ -1,0 +1,15 @@
+CORE
+main.c
+--all-functions -o out.gil --facts /dev/stdout
+^  \{"name":"pair","kind":"struct","size":32,"align":16,"fields":\[\{"name":"c","offset":0,"type":"uint8"\},\{"name":"next","offset":16,"type":\{"pointer":\{"struct":"pair"\}\}\}\]\},$
+^  \{"name":"flags","kind":"struct","size":4,"align":4,"fields":\[\{"name":"low","bit_field":true,"type":\{"other":"[^"]*"\}\},\{"name":"flag","offset":1,"type":"_Bool"\}\]\},$
+^  \{"name":"word","kind":"union","size":8,"align":8,"fields":\[\{"name":"whole","offset":0,"type":"int64"\},\{"name":"bytes","offset":0,"type":\{"array":"uint8","length":8\}\}\]\},$
+^  \{"name":"odd","kind":"struct","refused":true\},$
+^  \{"name":"twice","kind":"struct","refused":true\},$
+^  \{"name":"all","kind":"struct","size":272,"align":16,"fields":\[\{"name":"pairs","offset":0,"type":\{"array":\{"array":\{"struct":"pair"\},"length":3\},"length":2\}\},\{"name":"u","offset":192,"type":\{"union":"word"\}\},\{"name":"t","offset":200,"type":\{"other":"[^"]*"\}\},\{"name":"","offset":204,"type":\{"other":"[^"]*"\}\},\{"name":"hidden","offset":208,"type":\{"pointer":\{"other":"a type that is not complete"\}\}\},
+^  \{"name":"text","procedure":"text","refused":false,"parameters":\[\{"name":"in","variable":"in","type":\{"pointer":\{"struct":"all"\}\}\},\{"name":"by_value","variable":"by_value","type":\{"struct":"pair"\}\},\{"name":"n","variable":"n","type":"int32"\},\{"name":"vla","variable":"vla","type":\{"pointer":\{"other":"an array whose length is only known at run time"\}\}\}\],"result":\{"pointer":"uint8"\}\},$
+^  \{"name":"renamed","procedure":"renamed","refused":false,"parameters":\[\{"name":"unused","variable":"unused","type":\{"pointer":"void"\}\},\{"name":"proc","variable":"(?!proc")[^"]+","type":"_Bool"\}\],"result":"void"\},$
+^"globals": \[\n  \{"name":"count","location":"\$loc_count","in":"next","type":"uint32","size":4,"constant":false\},\n  \{"name":"count","location":"\$loc_count_2","type":"int32","size":4,"constant":false\},\n  \{"name":"first","location":"\$loc_first","type":\{"struct":"pair"\},"size":32,"constant":true\}\],$
+^"strings": \[\n  \{"location":"\$loc_string","bytes":\[97,255,0\]\},\n  \{"location":"\$loc_string_2","bytes":\[98,0,0,0,0,0,0,0\]\}\]\}$
+CHECK_FILE out.gil contains "loc": "\$loc_count_2", "kind": "var", "name": "count_2"
+CHECK_EXIT 0

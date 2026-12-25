@@ -22,6 +22,26 @@ variables. `--all-functions` is for proofs of one function at a time:
 - A function that has no translation becomes a procedure that fails, with the
   reasons, and the others are kept. The status is then 2. A constructor, or
   anything else that is refused outside the functions, still refuses the file.
+- A call of a function that the file only declares is kept, for a specification
+  of that function. Without the option it is refused.
+
+`--facts FILE` writes what a specification needs to know to name a part of the
+program, as JSON:
+
+- `structures`: the size, the alignment and the fields of each structure and
+  union that has a tag and is declared outside functions. `refused` is one whose
+  layout is not known, or whose tag a function has for a type of its own.
+- `functions`: the procedure of each function that is translated, the GIL
+  variables and the types of its parameters, and the type of its result.
+  `refused` is one whose procedure only fails, `declared` one that is called and
+  has no procedure.
+- `globals`: the block and the type of each global variable that is used. `in`
+  is the function whose static variable it is.
+- `strings`: the block and the bytes of each string literal that is used.
+
+An integer type has the runtime's name, such as `"uint64"`. The others are
+`"_Bool"`, `"void"`, and an object with `pointer`, `struct`, `union`, `array` and
+its `length`, or `other`, which says in words what else it is.
 
 `__builtin_annot("TEXT")` is an annotation for Gillian, such as a loop's
 invariant. The program needs no declaration for it, and `TEXT` is a string

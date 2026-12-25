@@ -49,6 +49,34 @@ bool same(
   return type_byte_size(migrated, &ns) == layout.bytes;
 }
 
+front_end_factst::structuret
+structure(const struct_union_typet &declared, const layoutt &layout, bool known)
+{
+  front_end_factst::structuret out = {
+    declared.tag(),
+    layout.tag,
+    declared.is_union(),
+    known,
+    layout.bytes,
+    layout.align,
+    {}};
+  if (!known)
+    return out;
+  std::size_t i = 0;
+  for (const struct_union_typet::componentt &member : declared.components())
+  {
+    if (member.get_is_padding())
+      continue;
+    std::optional<BigInt> offset;
+    if (layout.offsets[i] != -1)
+      offset = layout.offsets[i] / 8;
+    out.fields.push_back(
+      {layout.names[i], offset, migrate_type(member.type())});
+    ++i;
+  }
+  return out;
+}
+
 // The lists of what the front end is known to keep, or to leave out without a
 // change to what a program computes. Anything else is refused.
 
@@ -249,14 +277,18 @@ public:
     const clang::ASTContext &context,
     std::vector<irep_idt> &functions,
     std::multimap<irep_idt, refusalt> &refusals,
+    std::multimap<irep_idt, front_end_factst::undefined_uset> &undefined,
     std::multimap<std::string, layoutt> &layouts,
-    std::map<irep_idt, bool> &globals,
+    std::set<std::string> &local_tags,
+    std::map<irep_idt, global_declarationt> &globals,
     std::multimap<irep_idt, front_end_factst::jump_backt> &jumps_back)
     : context(context),
       sources(context.getSourceManager()),
       functions(functions),
       refusals(refusals),
+      undefined(undefined),
       layouts(layouts),
+      local_tags(local_tags),
       globals(globals),
       jumps_back(jumps_back)
   {
@@ -344,7 +376,9 @@ public:
   bool VisitVarDecl(clang::VarDecl *variable)
   {
     if (variable->hasGlobalStorage())
-      globals[name(variable)] = variable->getType().isConstant(context);
+      globals[name(variable)] = {
+        variable->getType().isConstant(context),
+        variable->isStaticLocal() ? id : irep_idt()};
     if (variable->getTLSKind() != clang::VarDecl::TLS_None)
       refuse(
         {constructt::attribute, "a variable that each thread has for itself"},
@@ -366,11 +400,7 @@ public:
       !(variable && variable->hasGlobalStorage()))
       attributes(*declaration, declaration->getLocation());
 
-    // For clang, what a block declares as extern belongs to the file.
-    const clang::DeclContext *in = declaration->getLexicalDeclContext();
-    while (in && !in->isFunctionOrMethod())
-      in = in->getLexicalParent();
-    const auto *function = llvm::dyn_cast_or_null<clang::FunctionDecl>(in);
+    const clang::FunctionDecl *function = function_of(*declaration);
     if (function && function->isThisDeclarationADefinition())
     {
       if (variable && variable->hasLocalStorage())
@@ -407,7 +437,14 @@ public:
     else if (
       !is_answered(*function) && name != runtime::exit_name &&
       !runtime::function(name))
-      refuse(undefined_function(name), use->getLocation());
+    {
+      const refusedt r = undefined_function(name);
+      undefined.emplace(
+        id,
+        front_end_factst::undefined_uset{
+          this->name(function),
+          {r.construct, r.detail, location(use->getLocation())}});
+    }
     return true;
   }
 
@@ -416,12 +453,25 @@ public:
     if (!record->isCompleteDefinition() || record->isInvalidDecl())
       return true;
     const clang::ASTRecordLayout &clangs = context.getASTRecordLayout(record);
-    layoutt layout = {clangs.getSize().getQuantity(), {}};
+    layoutt layout = {
+      clangs.getSize().getQuantity(),
+      clangs.getAlignment().getQuantity(),
+      {},
+      record->getName().str(),
+      {}};
+    if (function_of(*record))
+    {
+      local_tags.insert(layout.tag);
+      layout.tag.clear();
+    }
     for (const clang::FieldDecl *field : record->fields())
+    {
       layout.offsets.push_back(
         field->isBitField()
           ? BigInt(-1)
           : BigInt(clangs.getFieldOffset(field->getFieldIndex())));
+      layout.names.push_back(field->getName().str());
+    }
     // The front end takes a type's place from the same call.
     const clang::PresumedLoc at = sources.getPresumedLoc(
       sources.getFileLoc(record->getSourceRange().getBegin()));
@@ -513,8 +563,10 @@ private:
   const clang::SourceManager &sources;
   std::vector<irep_idt> &functions;
   std::multimap<irep_idt, refusalt> &refusals;
+  std::multimap<irep_idt, front_end_factst::undefined_uset> &undefined;
   std::multimap<std::string, layoutt> &layouts;
-  std::map<irep_idt, bool> &globals;
+  std::set<std::string> &local_tags;
+  std::map<irep_idt, global_declarationt> &globals;
   std::multimap<irep_idt, front_end_factst::jump_backt> &jumps_back;
   /// The function, or the variable outside one, that is gone through, or empty
   irep_idt id;
@@ -592,6 +644,16 @@ private:
     other_names.clear();
   }
 
+  /// The function that @p declaration is in, or null. For clang, what a block
+  /// declares as extern belongs to the file.
+  static const clang::FunctionDecl *function_of(const clang::Decl &declaration)
+  {
+    const clang::DeclContext *in = declaration.getLexicalDeclContext();
+    while (in && !in->isFunctionOrMethod())
+      in = in->getLexicalParent();
+    return llvm::dyn_cast_or_null<clang::FunctionDecl>(in);
+  }
+
   /// The front end's name for a function or a variable
   static irep_idt name(const clang::Decl *declaration)
   {
@@ -650,7 +712,14 @@ bool c2gil_languaget::parse(const std::string &path)
   if (clang_c_languaget::parse(path))
     return true;
   left_out_visitort(
-    AST->getASTContext(), functions, refusals, layouts, globals, jumps_back)
+    AST->getASTContext(),
+    functions,
+    refusals,
+    undefined,
+    layouts,
+    local_tags,
+    globals,
+    jumps_back)
     .TraverseDecl(AST->getASTContext().getTranslationUnitDecl());
   return false;
 }
@@ -680,6 +749,7 @@ front_end_factst c2gil_languaget::facts(const contextt &context) const
   front_end_factst facts;
   facts.functions = functions;
   facts.left_out = refusals;
+  facts.undefined = undefined;
   facts.globals = globals;
   facts.jumps_back = jumps_back;
   const namespacet ns(context);
@@ -694,10 +764,24 @@ front_end_factst c2gil_languaget::facts(const contextt &context) const
     const auto [first, last] = layouts.equal_range(place(
       at.file().as_string(), at.line().as_string(), at.column().as_string()));
     // Two types from one macro have one place.
-    if (first == last || !std::all_of(first, last, [&](const auto &layout) {
-          return same(layout.second, declared, ns);
-        }))
+    const bool placed =
+      first != last && std::all_of(first, last, [&](const auto &layout) {
+        return same(layout.second, declared, ns);
+      });
+    if (!placed)
       facts.misplaced.insert(declared.tag());
+
+    // Its members but the padding are the C compiler's, in the same order.
+    const std::string kind = type.is_union() ? "union " : "struct ";
+    for (auto it = first; it != last; ++it)
+      if (
+        !it->second.tag.empty() &&
+        declared.tag().as_string() == kind + it->second.tag)
+      {
+        facts.structures.push_back(structure(
+          declared, it->second, placed && !local_tags.count(it->second.tag)));
+        break;
+      }
   });
   return facts;
 }

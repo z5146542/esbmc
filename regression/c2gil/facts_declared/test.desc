@@ -1,0 +1,14 @@
+CORE
+main.c
+--all-functions -o out.gil --facts /dev/stdout
+^  \{"name":"calls","procedure":"calls","refused":false,
+^  \{"name":"not_called","procedure":"not_called","refused":true,
+^  \{"name":"varying","procedure":"varying","refused":true,
+^  \{"name":"get","procedure":"get","refused":false,"declared":true,"parameters":\[\{"name":"","type":\{"pointer":\{"struct":"node"\}\}\},\{"name":"","type":"int32"\}\],"result":"int32"\},$
+^  \{"name":"make","procedure":"make","refused":false,"declared":true,"parameters":\[\],"result":\{"struct":"node"\}\}\],$
+^[^" ]*main\.c:23: refused \[undefined-function\]: only_named\(\)
+^[^" ]*main\.c:28: refused \[variadic-function\]
+\A(?![\s\S]*(main\.c:(16|17|18): refused|"name":"(free|only_named|varies)"))
+CHECK_FILE out.gil contains ^        t\d+ := "get"\(n, \{\{ "int32", 1i \}\}\);$
+CHECK_FILE out.gil contains := "make"\(\);$
+CHECK_EXIT 2

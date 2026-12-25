@@ -10,6 +10,15 @@
 #include <string>
 #include <vector>
 
+/// What a declaration says of a variable that is not a function's own, and the
+/// program does not show
+struct global_declarationt
+{
+  bool constant;
+  /// The function that has it as a static variable, or an empty name
+  irep_idt function;
+};
+
 /// The objects that live as long as the program: its global and static
 /// variables and its string literals. Only those that main() can reach are
 /// here, through calls and through the initial values of others.
@@ -25,17 +34,18 @@ public:
     type2tc type;
     /// Whether the program can only read it, if that is known
     std::optional<bool> constant;
+    /// The function that has it as a static variable, or an empty name
+    irep_idt function;
     expr2tc value;
     /// The instruction that sets the variable, or that has the literal
     const goto_programt::instructiont *instruction;
   };
 
-  /// @p reached are the functions that main() can reach, and @p constant says
-  /// of each variable whether it is.
+  /// @p reached are the functions that main() can reach
   globalst(
     const goto_functionst &functions,
     const std::vector<irep_idt> &reached,
-    const std::map<irep_idt, bool> &constant,
+    const std::map<irep_idt, global_declarationt> &declarations,
     const namespacet &ns);
 
   const std::vector<objectt> &all() const
@@ -54,7 +64,7 @@ public:
 private:
   using keyt = std::pair<type2tc, irep_idt>;
 
-  const std::map<irep_idt, bool> &constant;
+  const std::map<irep_idt, global_declarationt> &declarations;
   const namespacet &ns;
   std::vector<objectt> objects;
   std::map<irep_idt, std::size_t> variables;

@@ -17,6 +17,11 @@ exprt location(const std::string &name)
   return {exprt::kindt::location, 0, name, {}};
 }
 
+std::string block_name(const std::string &name)
+{
+  return "$loc_" + name;
+}
+
 exprt boolean(bool b)
 {
   return {exprt::kindt::boolean, b ? 1 : 0, "", {}};

@@ -29,12 +29,6 @@ std::string quoted(const std::string &s)
   return out + "\"";
 }
 
-// The name that Gillian gives to the block of a global object
-std::string block_name(const std::string &name)
-{
-  return "$loc_" + name;
-}
-
 std::string text(const exprt &e);
 
 std::string separated(const std::vector<exprt> &es)

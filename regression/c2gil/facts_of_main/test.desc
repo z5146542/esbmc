@@ -1,0 +1,6 @@
+CORE
+main.c
+-o out.gil --facts /dev/stdout
+^"functions": \[\n  \{"name":"main",[^\n]*\n  \{"name":"used","procedure":"used","refused":false,"parameters":\[\{"name":"n","variable":"n","type":"int32"\}\],"result":"int32"\}\],$
+^  \{"name":"count","location":"\$loc_count","type":"int32","size":4,"constant":false\}\],$
+CHECK_EXIT 0

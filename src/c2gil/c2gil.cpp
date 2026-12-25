@@ -1,5 +1,6 @@
 #include <c2gil/c_language.h>
 #include <c2gil/clang_options.h>
+#include <goto2gil/facts.h>
 #include <goto2gil/goto2gil.h>
 #include <goto2gil/print.h>
 #include <goto2gil/runtime.h>
@@ -66,6 +67,11 @@ const struct group_opt_templ c2gil_options[] = {
      "proofs of one function at a time: no main() is needed, nothing sets the "
      "global variables, and a function without a translation becomes a "
      "procedure that fails (status 2)"},
+    {"facts",
+     boost::program_options::value<std::string>()->value_name("file.json"),
+     "where to write what a specification needs to know to name a part of the "
+     "program: its structures, functions, global variables and string "
+     "literals"},
     {"show-goto", NULL, "print the GOTO program and stop"},
     {"list-runtime",
      NULL,
@@ -182,9 +188,19 @@ private:
     cmdline.set(option, stringst(values.begin(), values.end()), values);
   }
 
+  static bool write(const std::string &path, const std::string &text)
+  {
+    std::ofstream out(path, std::ios::binary);
+    out << text;
+    out.close();
+    if (!out)
+      log_error("cannot write {}", path);
+    return !!out;
+  }
+
   int translate(const goto_functionst &functions)
   {
-    std::string text;
+    std::string text, facts_file;
     std::vector<refusalt> refused;
     try
     {
@@ -192,10 +208,14 @@ private:
         static_cast<const c2gil_languaget &>(*langmap.at(language_idt::C));
       const front_end_factst facts = language.facts(context);
       const goto2gilt translation(ns, functions);
-      text = gil::print(
+      const translationt translated =
         cmdline.isset(c2gil_languaget::all_functions)
-          ? translation.translate_all(facts, refused)
-          : translation.translate(facts));
+          ? translation.translate_all(facts)
+          : translation.translate(facts);
+      text = gil::print(translated.program);
+      refused = translated.refused;
+      if (cmdline.isset("facts"))
+        facts_file = facts_text(translated, facts, ns);
     }
     catch (const goto2gil_unsupported &e)
     {
@@ -204,18 +224,11 @@ private:
     }
 
     if (!cmdline.isset("output"))
-      std::cout << text;
-    else
-    {
-      std::ofstream out(cmdline.getval("output"), std::ios::binary);
-      out << text;
-      out.close();
-      if (!out)
-      {
-        log_error("cannot write {}", cmdline.getval("output"));
-        return 1;
-      }
-    }
+      std::cout << text << std::flush;
+    else if (!write(cmdline.getval("output"), text))
+      return 1;
+    if (cmdline.isset("facts") && !write(cmdline.getval("facts"), facts_file))
+      return 1;
     if (refused.empty())
       return 0;
     std::cerr << ::text(refused) << "\n";

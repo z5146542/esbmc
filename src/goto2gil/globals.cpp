@@ -15,9 +15,9 @@ bool is_constant(const typet &type)
 globalst::globalst(
   const goto_functionst &functions,
   const std::vector<irep_idt> &reached,
-  const std::map<irep_idt, bool> &constant,
+  const std::map<irep_idt, global_declarationt> &declarations,
   const namespacet &ns)
-  : constant(constant), ns(ns)
+  : declarations(declarations), ns(ns)
 {
   const auto start = functions.function_map.find("__ESBMC_main");
   if (start != functions.function_map.end())
@@ -59,6 +59,7 @@ void globalst::collect(const expr2tc &e, const goto_programt::instructiont &in)
          unique_name("string", used),
          e->type,
          true,
+         "",
          literal.to_array(),
          &in});
     return;
@@ -76,18 +77,19 @@ void globalst::collect(const expr2tc &e, const goto_programt::instructiont &in)
     const std::string name = symbol->name.as_string();
     const bool unnamed = name.find("$compound-literal$") != std::string::npos;
     const code_assign2t &assign = to_code_assign2t(set->second->code);
-    const auto known = constant.find(id);
+    const auto known = declarations.find(id);
     std::optional<bool> is_known;
     if (unnamed)
       is_known = is_constant(symbol->get_type());
-    else if (known != constant.end())
-      is_known = known->second;
+    else if (known != declarations.end())
+      is_known = known->second.constant;
     variables.emplace(id, objects.size());
     objects.push_back(
       {id,
        unique_name(unnamed ? "compound_literal" : gil_name(name), used),
        assign.target->type,
        is_known,
+       known != declarations.end() ? known->second.function : "",
        assign.source,
        set->second});
     return;

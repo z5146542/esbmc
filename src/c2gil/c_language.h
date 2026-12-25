@@ -5,6 +5,9 @@
 #include <goto2gil/goto2gil.h>
 
 #include <map>
+#include <set>
+#include <string>
+#include <vector>
 
 /// ESBMC's C front end. It leaves some constructs out of the GOTO program, and
 /// computes the layout of a structure by rules of its own, which do not always
@@ -32,9 +35,13 @@ public:
   /// Clang's layout of a structure or a union
   struct layoutt
   {
-    BigInt bytes;
+    BigInt bytes, align;
     /// In bits, and -1 for a bit-field, which is refused by itself
     std::vector<BigInt> offsets;
+    /// Empty if it has none, or if it is declared in a function
+    std::string tag;
+    /// Of the members, empty for an anonymous structure or union
+    std::vector<std::string> names;
   };
 
 private:
@@ -42,7 +49,10 @@ private:
   std::multimap<irep_idt, refusalt> refusals;
   /// By the place of the type's definition
   std::multimap<std::string, layoutt> layouts;
-  std::map<irep_idt, bool> globals;
+  /// Of the types that are declared in functions
+  std::set<std::string> local_tags;
+  std::multimap<irep_idt, front_end_factst::undefined_uset> undefined;
+  std::map<irep_idt, global_declarationt> globals;
   std::multimap<irep_idt, front_end_factst::jump_backt> jumps_back;
 };
 

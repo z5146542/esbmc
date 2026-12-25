@@ -2,6 +2,7 @@
 #include <goto2gil/runtime.h>
 #include <irep2/irep2_utils.h>
 
+#include <map>
 #include <set>
 
 namespace
@@ -113,27 +114,21 @@ std::vector<irep_idt> functions_reached(
   return order;
 }
 
-void check_calls(
-  const irep_idt &id,
-  const goto_functionst &functions,
-  const namespacet &ns,
-  std::vector<refusalt> &refusals)
+static std::string name_of(const irep_idt &function, const namespacet &ns)
 {
-  const auto name = [&](const irep_idt &of) {
-    const symbolt *symbol = ns.lookup(of);
-    return symbol ? symbol->name.as_string() : of.as_string();
-  };
-  const goto_functiont &function = functions.function_map.at(id);
-  if (to_code_type(function.type).ellipsis)
-  {
-    const symbolt *symbol = ns.lookup(id);
-    refusals.push_back(
-      {constructt::variadic_function,
-       name(id) + "() takes a varying number of arguments",
-       symbol ? symbol->location : locationt()});
-  }
+  const symbolt *symbol = ns.lookup(function);
+  return symbol ? symbol->name.as_string() : function.as_string();
+}
 
-  for (const auto &instruction : function.body.instructions)
+/// Calls @p use for each call in @p function of a function without a body
+template <typename F>
+static void for_each_bodiless_call(
+  const goto_functionst &functions,
+  const irep_idt &id,
+  F &&use)
+{
+  for (const auto &instruction :
+       functions.function_map.at(id).body.instructions)
   {
     if (!instruction.is_function_call() || is_annotation(instruction))
       continue;
@@ -141,15 +136,67 @@ void check_calls(
     if (!is_symbol2t(callee))
       continue; // through a pointer: refused where it is translated
     const irep_idt &called = to_symbol2t(callee).thename;
-    if (has_body(functions, called))
-      continue;
-    if (name(called) == runtime::exit_name)
-      refusals.push_back(
-        {constructt::exit, "a call of exit()", instruction.location});
-    else if (!runtime::function(name(called)))
-    {
-      const refusedt r = undefined_function(name(called));
-      refusals.push_back({r.construct, r.detail, instruction.location});
-    }
+    if (!has_body(functions, called))
+      use(called, instruction);
   }
+}
+
+std::vector<irep_idt> declared_functions_called(
+  const irep_idt &id,
+  const goto_functionst &functions,
+  const namespacet &ns)
+{
+  std::vector<irep_idt> out;
+  for_each_bodiless_call(
+    functions, id, [&](const irep_idt &called, const auto &) {
+      const std::string name = name_of(called, ns);
+      if (name != runtime::exit_name && !runtime::function(name))
+        out.push_back(called);
+    });
+  return out;
+}
+
+void check_calls(
+  const irep_idt &id,
+  const goto_functionst &functions,
+  const front_end_factst &facts,
+  bool declared,
+  const namespacet &ns,
+  std::vector<refusalt> &refusals)
+{
+  if (to_code_type(functions.function_map.at(id).type).ellipsis)
+  {
+    const symbolt *symbol = ns.lookup(id);
+    refusals.push_back(
+      {constructt::variadic_function,
+       name_of(id, ns) + "() takes a varying number of arguments",
+       symbol ? symbol->location : locationt()});
+  }
+
+  // The front end replaces some calls by an answer of its own.
+  std::map<irep_idt, int> replaced;
+  const auto [first, last] = facts.undefined.equal_range(id);
+  for (auto use = first; use != last; ++use)
+    ++replaced[use->second.callee];
+  for (const irep_idt &called : declared_functions_called(id, functions, ns))
+    --replaced[called];
+  const auto is_kept = [&](const irep_idt &called) {
+    return declared && replaced[called] == 0;
+  };
+
+  for (auto use = first; use != last; ++use)
+    if (!is_kept(use->second.callee))
+      refusals.push_back(use->second.refusal);
+  for_each_bodiless_call(
+    functions, id, [&](const irep_idt &called, const auto &instruction) {
+      const std::string name = name_of(called, ns);
+      if (name == runtime::exit_name)
+        refusals.push_back(
+          {constructt::exit, "a call of exit()", instruction.location});
+      else if (!runtime::function(name) && !is_kept(called))
+      {
+        const refusedt r = undefined_function(name);
+        refusals.push_back({r.construct, r.detail, instruction.location});
+      }
+    });
 }

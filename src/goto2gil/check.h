@@ -1,6 +1,7 @@
 #ifndef ESBMC_GOTO2GIL_CHECK_H
 #define ESBMC_GOTO2GIL_CHECK_H
 
+#include <goto2gil/goto2gil.h>
 #include <goto2gil/refusal.h>
 #include <goto-programs/goto_functions.h>
 #include <util/symtab/namespace.h>
@@ -9,6 +10,13 @@
 #include <vector>
 
 bool has_body(const goto_functionst &functions, const irep_idt &id);
+
+/// The functions that @p id calls and that have neither a body nor a procedure
+/// of the runtime, one for each call
+std::vector<irep_idt> declared_functions_called(
+  const irep_idt &id,
+  const goto_functionst &functions,
+  const namespacet &ns);
 
 /// Whether @p instruction is __builtin_annot("TEXT"), a text for Gillian
 bool is_annotation(const goto_programt::instructiont &instruction);
@@ -21,10 +29,14 @@ std::vector<irep_idt> functions_reached(
 
 /// Refuses what no expression of the function @p id shows by itself: that it
 /// takes a varying number of arguments, and a call that nothing answers. Any
-/// other construct is refused by the translation.
+/// other construct is refused by the translation. If @p declared, a function
+/// that is only declared can be called; that the front end has kept every call
+/// of it is known from the uses in @p facts.
 void check_calls(
   const irep_idt &id,
   const goto_functionst &functions,
+  const front_end_factst &facts,
+  bool declared,
   const namespacet &ns,
   std::vector<refusalt> &refusals);
 

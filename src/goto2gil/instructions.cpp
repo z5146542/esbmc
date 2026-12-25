@@ -416,19 +416,23 @@ void procedure_translatort::function_call(const code_function_call2t &c)
                                 : v);
   }
 
-  auto defined = functions.function_map.find(id);
-  if (
-    defined == functions.function_map.end() || !defined->second.body_available)
+  const bool defined = has_body(functions, id);
+  if (!defined)
   {
     const symbolt *symbol = ns.lookup(id);
     const runtime_proct *callee =
       runtime::function(symbol ? symbol->name.as_string() : id.as_string());
-    if (callee) // the check has refused the others
+    if (callee)
+    {
       runtime_call(*callee, c, arguments);
-    return;
+      return;
+    }
+    // Any other is only declared. The check refuses it, or its specification
+    // stands for it.
   }
 
-  const code_type2t &callee_type = to_code_type(defined->second.type);
+  const code_type2t &callee_type =
+    defined ? to_code_type(functions.function_map.at(id).type) : type;
   if (callee_type.ellipsis)
     throw refusedt{
       constructt::variadic_function,

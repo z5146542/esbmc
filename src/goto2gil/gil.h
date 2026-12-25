@@ -36,6 +36,8 @@ exprt integer(const BigInt &n);
 exprt string(const std::string &s);
 /// The block of memory of the global object @p name
 exprt location(const std::string &name);
+/// The name that Gillian gives to that block
+std::string block_name(const std::string &name);
 exprt boolean(bool b);
 exprt undefined();
 exprt variable(const std::string &name);
