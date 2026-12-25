@@ -1,0 +1,63 @@
+# c2gil
+
+`c2gil` compiles one file of CHERI C to GIL, the language of
+[Gillian](https://github.com/z5146542/Gillian). It is ESBMC's C front end with a
+translation of its own, `src/goto2gil/`, and has none of ESBMC's solvers.
+Gillian's CHERI instance, `Gillian-CHERI/`, runs what it prints.
+
+    c2gil program.c -o program.gil
+
+Without `-o` the translation goes to the standard output. `-I` and `-D` are as for
+a C compiler, `-W c,OPTION` passes any option on to clang, and `--list-runtime`
+prints the procedures of the runtime that a translation can call, each with its
+number of arguments. The status is 0, 1 if the program is refused or is no valid
+C, 64 for an option that `c2gil` does not know, and 70 for an internal error.
+
+## Build and install
+
+This needs Linux on x86-64, 5 GB of disk to build in and 2 GB for the archives.
+
+1. The system's packages. On Fedora:
+
+       sudo dnf install bison boost-devel cmake flex gcc-c++ git libxml2-devel \
+         ncurses-devel ninja-build python3 zlib-devel
+
+   On Ubuntu 24.04:
+
+       sudo apt install bison cmake flex g++-14 git libboost-date-time-dev \
+         libboost-filesystem-dev libboost-iostreams-dev \
+         libboost-program-options-dev libncurses-dev libxml2-dev ninja-build \
+         python3 zlib1g-dev
+       export CC=gcc-14 CXX=g++-14
+
+2. Two archives, in a directory of their own: LLVM 17 for CHERI (1.4 GB) and the
+   headers of the C library, from CheriBSD (0.5 GB).
+
+       mkdir archives
+       cd archives
+       curl -LO https://github.com/XLiZHI/esbmc/releases/download/v17/clang-cheri-17.zip
+       curl -LO https://github.com/XLiZHI/esbmc/releases/download/v17/sysroot-riscv64-purecap.zip
+       cd ..
+
+   The next step compares them with `archives.sha256`.
+
+3. The compiler, from the root of this repository, into `~/.local` for example:
+
+       src/c2gil/install.sh archives build-c2gil ~/.local
+
+This installs `bin/c2gil` (84 MB) and the headers, `share/c2gil/sysroot` (22 MB).
+The archives and `build-c2gil` can then be removed. It takes about four minutes,
+and the build's configuration downloads four libraries: fmt, json, yaml-cpp and
+immer.
+
+- Four compiles run at once, and one can take 1.8 GB of memory. `JOBS=2` before
+  the command runs two.
+- The compiler looks for the headers where they were installed. To move it,
+  install it again.
+- It uses the system's Boost. If an upgrade of the system replaces Boost, install
+  it again.
+
+## Tests
+
+`regression/c2gil/` tests the text that is printed, and `regression/c2gil-run/`
+runs compiled programs on Gillian; see the README there.
