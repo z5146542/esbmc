@@ -1,0 +1,9 @@
+# free_local: C has the error at the call of free, and the instance where the scope
+# of the variable ends. jumps_local.c is refused, though C allows it; its twin
+# compiles. loop_body: each turn of a loop has a variable of its own.
+# program, mode, ending
+loop_body         both  ok
+loop_body_twin    both  use_after_free
+free_local        both  after
+free_local_twin   both  ok
+jumps_local_twin  both  ok

@@ -894,4 +894,15 @@ endforeach()
 if(TARGET c2gil)
     set(ESBMC_BIN "$<TARGET_FILE:c2gil>")
     add_esbmc_regression(c2gil "CORE")
+
+    # These run the compiled programs on Gillian, see c2gil-run/README.md.
+    if(UNIX)
+        subdirlist(SUBDIRS ${CMAKE_CURRENT_SOURCE_DIR}/c2gil-run)
+        foreach(dir ${SUBDIRS})
+            add_test(NAME regression/c2gil-run/${dir}
+                     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/c2gil-run/run.sh $<TARGET_FILE:c2gil> ${dir})
+            set_tests_properties(regression/c2gil-run/${dir}
+              PROPERTIES SKIP_RETURN_CODE 10 TIMEOUT 600 LABELS "regression;c2gil-run/")
+        endforeach()
+    endif()
 endif()

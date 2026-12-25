@@ -1,0 +1,36 @@
+# Structures and unions: members, padding, copies and alignment.
+# program, mode, ending
+members               both  ok
+members_twin          both  LengthViolation
+copies                both  ok
+copies_twin           both  assert
+by_value              both  ok
+by_value_twin         both  assert
+by_value_twin2        both  assert
+unions                both  ok
+unions_twin           both  assert
+past_member           both  ok
+past_member_twin      both  LengthViolation
+past_member_twin2     both  LengthViolation
+unset_member          both  ok
+unset_member_twin     both  undefined_behaviour
+unset_member_twin2    both  undefined_behaviour
+dangling_member       both  ok
+dangling_member_twin  both  use_after_free
+input_member          wpst  ok
+input_member_twin     wpst  assert
+list                  both  ok
+list_twin             both  TagViolation
+packed                both  ok
+packed_twin           both  assert
+padding               both  ok
+padding_twin          both  undefined_behaviour
+offsets               both  ok
+offsets_twin          both  assert
+byte_copy             both  ok
+byte_copy_twin        both  assert
+aligned               both  ok
+aligned_twin          both  assert
+aligned_address       both  ok
+aligned_address_twin  both  operator
+aligned_mask          both  operator

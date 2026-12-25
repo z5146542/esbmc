@@ -1,0 +1,25 @@
+# /, %, >>, |, ^ and the compound assignments.
+# program, mode, ending
+divide                    both  ok
+divide_twin               both  assert
+divide_twin2              both  assert
+divide_by_zero            both  undefined_behaviour
+divide_by_zero_twin       both  ok
+divide_by_zero_twin2      both  undefined_behaviour
+divide_overflow           both  undefined_behaviour
+divide_overflow_twin      both  ok
+divide_overflow_twin2     both  undefined_behaviour
+bits                      both  ok
+bits_twin                 both  assert
+bits_twin2                both  assert
+compound_bits             both  ok
+compound_bits_twin        both  assert
+shift_right_amount        both  undefined_behaviour
+shift_right_amount_twin   both  undefined_behaviour
+shift_right_amount_twin2  both  undefined_behaviour
+divide_input              wpst  ok
+divide_input_twin         wpst  assert
+divisor_input             wpst  undefined_behaviour
+divisor_input_twin        wpst  ok
+shift_input               wpst  ok
+shift_input_twin          wpst  assert

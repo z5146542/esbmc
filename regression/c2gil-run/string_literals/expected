@@ -1,0 +1,11 @@
+# String literals, also wide ones.
+# program, mode, ending
+literals            both  ok
+literals_twin       both  assert
+literals_twin2      both  LengthViolation
+store_literal       both  ok
+store_literal_twin  both  PermitStoreViolation
+kept_literals       both  ok
+kept_literals_twin  both  assert
+wide                both  ok
+wide_twin           both  assert

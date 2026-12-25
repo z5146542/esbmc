@@ -1,0 +1,29 @@
+# Variables whose address is taken, their lifetime, and permissions.
+# program, mode, ending
+local_address         both  ok
+local_address_twin    both  assert
+local_address_twin2   both  LengthViolation
+dangling_local        both  use_after_free
+dangling_local_twin   both  ok
+dangling_scope        both  ok
+dangling_scope_way1   both  use_after_free
+dangling_scope_way2   both  use_after_free
+dangling_scope_way3   both  use_after_free
+dangling_scope_way4   both  use_after_free
+loop_local            both  ok
+loop_local_twin       both  assert
+recursion_local       both  ok
+recursion_local_twin  both  assert
+free_local            both  after
+free_local_twin       both  ok
+jumps_local           both  ok
+jumps_local_twin      both  assert
+undefined_local       both  undefined_behaviour
+undefined_local_twin  both  ok
+permissions           both  ok
+permissions_twin      both  PermitStoreViolation
+permissions_twin2     both  PermitLoadViolation
+permission_bits       both  ok
+permission_bits_twin  both  assert
+local_input           wpst  ok
+local_input_twin      wpst  assert

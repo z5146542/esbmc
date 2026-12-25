@@ -1,0 +1,30 @@
+# Arrays on the stack, also of a size known at run time.
+# program, mode, ending
+elements             both  ok
+elements_twin        both  assert
+strings              both  ok
+strings_twin         both  undefined_behaviour
+rows                 both  ok
+rows_twin            both  LengthViolation
+rows_twin2           both  ok
+past_end             both  ok
+past_end_twin        both  LengthViolation
+past_end_twin2       both  LengthViolation
+run_time_size        both  ok
+run_time_size_twin   both  LengthViolation
+no_size              both  ok
+no_size_twin         both  assert
+no_size_twin2        both  assert
+input_index          wpst  ok
+input_index_twin     wpst  LengthViolation
+dangling_array       both  ok
+dangling_array_twin  both  use_after_free
+unset                both  ok
+unset_twin           both  undefined_behaviour
+bounds               both  ok
+bounds_twin          both  LengthViolation
+length               both  ok
+length_twin          both  LengthViolation
+input_size           wpst  ok
+input_size_twin      wpst  LengthViolation
+input_size_twin2     wpst  assert

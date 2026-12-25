@@ -1,0 +1,32 @@
+# Variables with static storage and their initial values.
+# program, mode, ending
+globals           both  ok
+globals_twin      both  assert
+statics           both  ok
+statics_twin      both  assert
+results           both  ok
+results_twin      both  assert
+bounds            both  ok
+bounds_twin       both  LengthViolation
+bounds_twin2      both  LengthViolation
+constants         both  ok
+constants_twin    both  PermitStoreViolation
+constants_twin2   both  PermitStoreViolation
+padding           both  ok
+padding_twin      both  undefined_behaviour
+input             wpst  ok
+input_twin        wpst  assert
+free_global       both  level
+pointers          both  ok
+pointers_twin     both  assert
+pointers_twin2    both  LengthViolation
+free_kept         both  ok
+free_kept_twin    both  assert
+copies            both  ok
+copies_twin       both  assert
+order             both  ok
+order_twin        both  assert
+initial_values    both  ok
+constant_written  both  PermitStoreViolation
+global_freed      both  level
+literal_written   both  PermitStoreViolation

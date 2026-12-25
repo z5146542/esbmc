@@ -1,0 +1,6 @@
+# The constructs that the compiler's lists of what it keeps name.
+# program, mode, ending
+attributes       both  ok
+attributes_twin  both  assert
+kinds            both  ok
+kinds_twin       both  assert
