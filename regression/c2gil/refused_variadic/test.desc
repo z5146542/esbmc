@@ -2,4 +2,5 @@ CORE
 main.c
 
 main\.c:1: refused \[variadic-function\]
+main\.c:7: refused \[variadic-function\]
 CHECK_EXIT 1

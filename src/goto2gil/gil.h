@@ -57,6 +57,7 @@ struct commandt
     assume_int,  // assume that target is an integer
     assume,      // assume (operands[0])
     assert_,     // assert (operands[0])
+    fail,        // fail[callee](operands)
     jump,        // goto then_label
     conditional, // goto [operands[0]] then_label else_label
     return_

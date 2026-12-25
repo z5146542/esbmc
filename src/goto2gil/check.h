@@ -8,11 +8,19 @@
 #include <set>
 #include <vector>
 
-/// The functions with a body that main() can reach through calls, main() first.
-/// Adds to @p refusals what no expression shows by itself: a call that nothing
-/// answers, main() with parameters, a function that takes a varying number of
-/// arguments. A construct inside a function is refused by its translation.
-std::vector<irep_idt> functions_to_translate(
+bool has_body(const goto_functionst &functions, const irep_idt &id);
+
+/// @p roots, which have a body each, and after them the functions with a body
+/// that they can reach through calls
+std::vector<irep_idt> functions_reached(
+  const goto_functionst &functions,
+  const std::vector<irep_idt> &roots);
+
+/// Refuses what no expression of the function @p id shows by itself: that it
+/// takes a varying number of arguments, and a call that nothing answers. Any
+/// other construct is refused by the translation.
+void check_calls(
+  const irep_idt &id,
   const goto_functionst &functions,
   const namespacet &ns,
   std::vector<refusalt> &refusals);

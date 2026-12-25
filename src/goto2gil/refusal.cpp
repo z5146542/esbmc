@@ -73,7 +73,7 @@ std::string refusalt::text() const
   return place + "refused [" + construct_name(construct) + "]: " + detail;
 }
 
-static std::string all(const std::vector<refusalt> &refusals)
+std::string text(const std::vector<refusalt> &refusals)
 {
   std::string out;
   for (const refusalt &r : refusals)
@@ -83,6 +83,6 @@ static std::string all(const std::vector<refusalt> &refusals)
 
 goto2gil_unsupported::goto2gil_unsupported(
   const std::vector<refusalt> &refusals)
-  : std::runtime_error(all(refusals)), refusals(refusals)
+  : std::runtime_error(text(refusals)), refusals(refusals)
 {
 }

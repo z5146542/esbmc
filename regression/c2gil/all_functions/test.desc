@@ -1,0 +1,10 @@
+CORE
+main.c
+--all-functions
+\A[^\n]*#begin_init_data\n\[\{"loc": "\$loc_count", "kind": "var", "name": "count"\},\n \{"loc": "\$loc_string", "kind": "var", "name": "string"\}\]\n
+^proc step\(x\) \{$
+^proc name_?\(\) \{$
+^proc next\(x\) \{$
+"i__global"\(\$loc_count, \{\{ "uint64", 4i \}\}, false\)
+\A(?![\s\S]*proc (previous|main|start))
+CHECK_EXIT 0

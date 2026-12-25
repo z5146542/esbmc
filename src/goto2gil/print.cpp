@@ -92,6 +92,8 @@ std::string text(const commandt &c)
     return "assume (" + text(c.operands[0]) + ")";
   case commandt::kindt::assert_:
     return "assert (" + text(c.operands[0]) + ")";
+  case commandt::kindt::fail:
+    return "fail[" + c.callee + "](" + separated(c.operands) + ")";
   case commandt::kindt::jump:
     return "goto " + c.then_label;
   case commandt::kindt::conditional:

@@ -50,6 +50,9 @@ struct refusalt
   std::string text() const;
 };
 
+/// The texts of @p refusals, one on each line
+std::string text(const std::vector<refusalt> &refusals);
+
 /// Thrown where the construct is met. The place is filled in by the caller that
 /// knows the instruction.
 struct refusedt

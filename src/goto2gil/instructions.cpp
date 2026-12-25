@@ -150,10 +150,6 @@ gil::proct procedure_translatort::start(const irep_idt &main)
     const locationt &here = object.instruction->location;
     line = std::strtoul(here.get_line().as_string().c_str(), nullptr, 10);
     refusing_at(here, [&] {
-      if (!object.constant)
-        throw refusedt{
-          constructt::global_variable,
-          "whether " + object.name + " is constant is not known"};
       const gil::exprt location = gil::location(object.name);
       const gil::exprt block =
         call(runtime::make_global, {location, bytes(object.type)});
@@ -402,7 +398,9 @@ void procedure_translatort::function_call(const code_function_call2t &c)
 
   const code_type2t &callee_type = to_code_type(defined->second.type);
   if (callee_type.ellipsis)
-    return; // refused by the check
+    throw refusedt{
+      constructt::variadic_function,
+      "a call of a function that takes a varying number of arguments"};
   if (arguments.size() != callee_type.arguments.size())
     throw refusedt{
       constructt::expression, "a call with another number of arguments"};

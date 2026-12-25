@@ -1,0 +1,11 @@
+CORE
+main.c
+--all-functions
+^proc third\(x\) \{\n        fail\[refused\]\("[^"]*main\.c:4: refused \[floating-point\][^"]*"\)\n\};$
+^proc sum\(n\) \{\n        fail\[refused\]\("[^"]*main\.c:6: refused \[variadic-function\][^"]*"\)\n\};$
+^proc calls_sum\(a\) \{\n        fail\[refused\]\("[^"]*main\.c:12: refused \[variadic-function\][^"]*"\)\n\};$
+^proc one\(a\) \{\n        \(\* line 16 \*\)$
+^proc two_places\(\) \{\n        fail\[refused\]\("[^"]*main\.c:20: [^"]*", "[^"]*main\.c:21: refused \[exit\][^"]*"\)\n\};$
+^[^" ]*main\.c:4: refused \[floating-point\]
+^[^" ]*main\.c:21: refused \[exit\]
+CHECK_EXIT 2

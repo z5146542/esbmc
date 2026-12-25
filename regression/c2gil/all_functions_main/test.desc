@@ -1,0 +1,6 @@
+CORE
+main.c
+--all-functions
+^proc main\(argc, argv\) \{$
+\A(?![\s\S]*(proc main_2|i__global_make|proc start))
+CHECK_EXIT 0

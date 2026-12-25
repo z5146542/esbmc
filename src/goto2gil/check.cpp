@@ -6,34 +6,6 @@
 
 namespace
 {
-const goto_functiont *
-defined(const goto_functionst &functions, const irep_idt &id)
-{
-  auto it = functions.function_map.find(id);
-  if (it == functions.function_map.end() || !it->second.body_available)
-    return nullptr;
-  return &it->second;
-}
-
-void check_signature(
-  const irep_idt &id,
-  const goto_functiont &function,
-  const symbolt *symbol,
-  std::vector<refusalt> &refusals)
-{
-  const code_type2t &type = to_code_type(function.type);
-  const locationt location = symbol ? symbol->location : locationt();
-  const std::string name = symbol ? symbol->name.as_string() : id.as_string();
-  if (type.ellipsis)
-    refusals.push_back(
-      {constructt::variadic_function,
-       name + "() takes a varying number of arguments",
-       location});
-  if (name == "main" && !type.arguments.empty())
-    refusals.push_back(
-      {constructt::main_parameters, "main() has parameters", location});
-}
-
 class layout_checkt
 {
 public:
@@ -103,54 +75,72 @@ void check_layouts(
   }
 }
 
-std::vector<irep_idt> functions_to_translate(
-  const goto_functionst &functions,
-  const namespacet &ns,
-  std::vector<refusalt> &refusals)
+bool has_body(const goto_functionst &functions, const irep_idt &id)
 {
-  const irep_idt main = "c:@F@main";
-  if (!defined(functions, main))
-  {
-    refusals.push_back(
-      {constructt::no_main, "the program has no main()", locationt()});
-    return {};
-  }
+  const auto it = functions.function_map.find(id);
+  return it != functions.function_map.end() && it->second.body_available;
+}
 
-  std::vector<irep_idt> order = {main};
-  std::set<irep_idt> seen = {main};
+std::vector<irep_idt> functions_reached(
+  const goto_functionst &functions,
+  const std::vector<irep_idt> &roots)
+{
+  std::vector<irep_idt> order = roots;
+  std::set<irep_idt> seen(roots.begin(), roots.end());
   for (std::size_t next = 0; next < order.size(); ++next)
-  {
-    const irep_idt id = order[next];
-    const goto_functiont &function = *defined(functions, id);
-    check_signature(id, function, ns.lookup(id), refusals);
-
-    for (const auto &instruction : function.body.instructions)
+    for (const auto &instruction :
+         functions.function_map.at(order[next]).body.instructions)
     {
       if (!instruction.is_function_call())
         continue;
       const expr2tc &callee =
         to_code_function_call2t(instruction.code).function;
       if (!is_symbol2t(callee))
-        continue; // through a pointer: refused where it is translated
-      const irep_idt &called = to_symbol2t(callee).thename;
-      if (defined(functions, called))
-      {
-        if (seen.insert(called).second)
-          order.push_back(called);
         continue;
-      }
-      const symbolt *symbol = ns.lookup(called);
-      const std::string name =
-        symbol ? symbol->name.as_string() : called.as_string();
-      if (name == runtime::exit_name)
-        refusals.push_back(
-          {constructt::exit, "a call of exit()", instruction.location});
-      else if (!runtime::function(name))
-      {
-        const refusedt r = undefined_function(name);
-        refusals.push_back({r.construct, r.detail, instruction.location});
-      }
+      const irep_idt &called = to_symbol2t(callee).thename;
+      if (has_body(functions, called) && seen.insert(called).second)
+        order.push_back(called);
+    }
+  return order;
+}
+
+void check_calls(
+  const irep_idt &id,
+  const goto_functionst &functions,
+  const namespacet &ns,
+  std::vector<refusalt> &refusals)
+{
+  const auto name = [&](const irep_idt &of) {
+    const symbolt *symbol = ns.lookup(of);
+    return symbol ? symbol->name.as_string() : of.as_string();
+  };
+  const goto_functiont &function = functions.function_map.at(id);
+  if (to_code_type(function.type).ellipsis)
+  {
+    const symbolt *symbol = ns.lookup(id);
+    refusals.push_back(
+      {constructt::variadic_function,
+       name(id) + "() takes a varying number of arguments",
+       symbol ? symbol->location : locationt()});
+  }
+
+  for (const auto &instruction : function.body.instructions)
+  {
+    if (!instruction.is_function_call())
+      continue;
+    const expr2tc &callee = to_code_function_call2t(instruction.code).function;
+    if (!is_symbol2t(callee))
+      continue; // through a pointer: refused where it is translated
+    const irep_idt &called = to_symbol2t(callee).thename;
+    if (has_body(functions, called))
+      continue;
+    if (name(called) == runtime::exit_name)
+      refusals.push_back(
+        {constructt::exit, "a call of exit()", instruction.location});
+    else if (!runtime::function(name(called)))
+    {
+      const refusedt r = undefined_function(name(called));
+      refusals.push_back({r.construct, r.detail, instruction.location});
     }
   }
-  return order;
 }

@@ -13,6 +13,16 @@ prints the procedures of the runtime that a translation can call, each with its
 number of arguments. The status is 0, 1 if the program is refused or is no valid
 C, 64 for an option that `c2gil` does not know, and 70 for an internal error.
 
+The translation has what `main()` reaches, and begins by setting the global
+variables. `--all-functions` is for proofs of one function at a time:
+
+- Every function of the file is translated, and what they reach in the headers.
+  No `main()` is needed.
+- Nothing sets the global variables. A specification has to say what they hold.
+- A function that has no translation becomes a procedure that fails, with the
+  reasons, and the others are kept. The status is then 2. A constructor, or
+  anything else that is refused outside the functions, still refuses the file.
+
 ## Build and install
 
 This needs Linux on x86-64, 5 GB of disk to build in and 2 GB for the archives.

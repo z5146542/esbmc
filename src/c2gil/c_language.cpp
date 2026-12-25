@@ -10,6 +10,7 @@ CC_DIAGNOSTIC_POP()
 
 #include <c2gil/c_language.h>
 #include <goto2gil/runtime.h>
+#include <util/config/config.h>
 #include <util/expr/type_byte_size.h>
 #include <util/irep/migrate.h>
 #include <util/symtab/context.h>
@@ -245,12 +246,14 @@ class left_out_visitort : public clang::RecursiveASTVisitor<left_out_visitort>
 public:
   left_out_visitort(
     const clang::ASTContext &context,
+    std::vector<irep_idt> &functions,
     std::multimap<irep_idt, refusalt> &refusals,
     std::multimap<std::string, layoutt> &layouts,
     std::map<irep_idt, bool> &globals,
     std::multimap<irep_idt, front_end_factst::jump_backt> &jumps_back)
     : context(context),
       sources(context.getSourceManager()),
+      functions(functions),
       refusals(refusals),
       layouts(layouts),
       globals(globals),
@@ -320,12 +323,17 @@ public:
   {
     if (!function->isThisDeclarationADefinition())
       return true;
+    if (sources.isWrittenInMainFile(
+          sources.getExpansionLoc(function->getLocation())))
+      functions.push_back(id);
     const clang::FunctionDecl &latest = *function->getMostRecentDecl();
+    const irep_idt own = id;
     if (
       latest.hasAttr<clang::ConstructorAttr>() ||
       latest.hasAttr<clang::DestructorAttr>())
-      id = "c:@F@main"; // it runs without a call
+      id = ""; // it runs without a call
     attributes(latest, function->getLocation());
+    id = own;
     return true;
   }
 
@@ -480,6 +488,7 @@ public:
 private:
   const clang::ASTContext &context;
   const clang::SourceManager &sources;
+  std::vector<irep_idt> &functions;
   std::multimap<irep_idt, refusalt> &refusals;
   std::multimap<std::string, layoutt> &layouts;
   std::map<irep_idt, bool> &globals;
@@ -586,12 +595,10 @@ private:
     return location;
   }
 
-  // What is outside a function and a variable counts as main()'s.
   void refuse(const refusedt &refused, clang::SourceLocation where)
   {
     refusals.emplace(
-      id.empty() ? irep_idt("c:@F@main") : id,
-      refusalt{refused.construct, refused.detail, location(where)});
+      id, refusalt{refused.construct, refused.detail, location(where)});
   }
 };
 } // namespace
@@ -601,14 +608,35 @@ bool c2gil_languaget::parse(const std::string &path)
   if (clang_c_languaget::parse(path))
     return true;
   left_out_visitort(
-    AST->getASTContext(), refusals, layouts, globals, jumps_back)
+    AST->getASTContext(), functions, refusals, layouts, globals, jumps_back)
     .TraverseDecl(AST->getASTContext().getTranslationUnitDecl());
   return false;
+}
+
+bool c2gil_languaget::final(contextt &context)
+{
+  if (config.options.get_bool_option(all_functions))
+  {
+    symbolt start;
+    start.name = "start'"; // no name of C
+    start.id = "c2gil::start'";
+    start.set_type(code_type2tc(
+      std::vector<type2tc>(),
+      get_empty_type(),
+      std::vector<irep_idt>(),
+      false));
+    start.set_value(code_blockt());
+    config.main = start.name.as_string();
+    if (context.move(start))
+      throw std::logic_error("two functions to begin with");
+  }
+  return clang_c_languaget::final(context);
 }
 
 front_end_factst c2gil_languaget::facts(const contextt &context) const
 {
   front_end_factst facts;
+  facts.functions = functions;
   facts.left_out = refusals;
   facts.globals = globals;
   facts.jumps_back = jumps_back;

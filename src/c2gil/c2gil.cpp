@@ -27,6 +27,9 @@ const char internal_error[] =
   "c2gil: internal error, there is no translation\n";
 constexpr int internal_error_status = 70; // EX_SOFTWARE of sysexits.h
 
+// There is a translation, but some functions of it only fail.
+constexpr int refused_functions_status = 2;
+
 void end_after_signal(int)
 {
   signal_safe_write(2, internal_error, std::strlen(internal_error));
@@ -57,6 +60,12 @@ const struct group_opt_templ c2gil_options[] = {
     {"warning,W",
      boost::program_options::value<stringst>()->value_name("option"),
      "pass a warning option to clang, or any other as c,<option>"},
+    {c2gil_languaget::all_functions,
+     NULL,
+     "translate every function of the file, not only what main() reaches, for "
+     "proofs of one function at a time: no main() is needed, nothing sets the "
+     "global variables, and a function without a translation becomes a "
+     "procedure that fails (status 2)"},
     {"show-goto", NULL, "print the GOTO program and stop"},
     {"list-runtime",
      NULL,
@@ -176,12 +185,17 @@ private:
   int translate(const goto_functionst &functions)
   {
     std::string text;
+    std::vector<refusalt> refused;
     try
     {
       const auto &language =
         static_cast<const c2gil_languaget &>(*langmap.at(language_idt::C));
-      text =
-        gil::print(goto2gilt(ns, functions).translate(language.facts(context)));
+      const front_end_factst facts = language.facts(context);
+      const goto2gilt translation(ns, functions);
+      text = gil::print(
+        cmdline.isset(c2gil_languaget::all_functions)
+          ? translation.translate_all(facts, refused)
+          : translation.translate(facts));
     }
     catch (const goto2gil_unsupported &e)
     {
@@ -190,19 +204,22 @@ private:
     }
 
     if (!cmdline.isset("output"))
-    {
       std::cout << text;
-      return 0;
-    }
-    std::ofstream out(cmdline.getval("output"), std::ios::binary);
-    out << text;
-    out.close();
-    if (!out)
+    else
     {
-      log_error("cannot write {}", cmdline.getval("output"));
-      return 1;
+      std::ofstream out(cmdline.getval("output"), std::ios::binary);
+      out << text;
+      out.close();
+      if (!out)
+      {
+        log_error("cannot write {}", cmdline.getval("output"));
+        return 1;
+      }
     }
-    return 0;
+    if (refused.empty())
+      return 0;
+    std::cerr << ::text(refused) << "\n";
+    return refused_functions_status;
   }
 };
 } // namespace
