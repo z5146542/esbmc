@@ -299,7 +299,14 @@ gil::exprt procedure_translatort::operation(const expr2tc &e, bool compound)
         constructt::expression, get_expr_id(e) + " of operands of two types"};
     second = convert(second, right, left);
   }
-  return call(*callee, {first, second});
+  const gil::exprt result = call(*callee, {first, second});
+  // Both operands can be addresses if they have an address's size. The runtime
+  // knows no C type of an address, so the difference of two gets its type here.
+  if (
+    is_sub2t(e) && size_of(a->type, ns) == 8 && !is_constant_int2t(a) &&
+    !is_constant_int2t(b))
+    return call(runtime::cast, {gil::string(left.name), result});
+  return result;
 }
 
 procedure_translatort::placet procedure_translatort::place(const expr2tc &e)

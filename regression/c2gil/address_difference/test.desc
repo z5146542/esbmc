@@ -1,0 +1,8 @@
+CORE
+main.c
+
+(t\d+) := "i__binops_sub"\(a, b\);\s*(t\d+) := "i__unops_cast"\("uint64", \1\);\s*a := \2;
+(t\d+) := "i__binops_sub"\(c, d\);\s*(t\d+) := "i__unops_cast"\("int64", \1\);\s*c := \2;
+(t\d+) := "i__binops_sub"\(a, \{\{ "uint64", 1i \}\}\);\s*a := \1;
+(t\d+) := "i__binops_sub"\(i, j\);\s*i := \1;
+CHECK_EXIT 0
