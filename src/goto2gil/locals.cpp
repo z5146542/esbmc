@@ -1,3 +1,4 @@
+#include <goto2gil/check.h>
 #include <goto2gil/locals.h>
 #include <goto2gil/types.h>
 #include <irep2/irep2_utils.h>
@@ -17,19 +18,24 @@ localst::localst(
   const namespacet &ns,
   const goto_functiont &function,
   std::vector<refusalt> &refusals)
+  : ns(ns)
 {
   for (const auto &instruction : function.body.instructions)
   {
     find_taken(instruction.code);
     find_taken(instruction.guard);
+    annotated = annotated || is_annotation(instruction);
     if (instruction.is_decl())
     {
       const type2tc &type = instruction.code->type;
+      const irep_idt &variable = to_code_decl2t(instruction.code).value;
+      declared.push_back(variable);
       if (is_array_type(type) || is_structure(type, ns))
-        taken.insert(to_code_decl2t(instruction.code).value);
+        taken.insert(variable);
     }
   }
   const code_type2t &type = to_code_type(function.type);
+  parameters = type.argument_names;
   for (std::size_t i = 0; i < type.argument_names.size(); ++i)
     if (is_structure(type.arguments[i], ns))
       taken.insert(type.argument_names[i]);
@@ -57,7 +63,7 @@ void localst::find_live(
   const goto_programt &body,
   std::vector<refusalt> &refusals)
 {
-  if (taken.empty())
+  if (taken.empty() && !annotated)
     return;
   live[&body.instructions.front()];
   goto_programt::const_targetst next = {body.instructions.begin()};
@@ -67,7 +73,7 @@ void localst::find_live(
     next.pop_front();
 
     std::set<irep_idt> after = live.at(&*at);
-    if (at->is_decl() && in_memory(to_code_decl2t(at->code).value))
+    if (at->is_decl() && is_followed(to_code_decl2t(at->code).value))
       after.insert(to_code_decl2t(at->code).value);
     else if (at->type == DEAD)
       after.erase(to_code_dead2t(at->code).value);
@@ -89,6 +95,8 @@ void localst::find_live(
           after.begin(),
           after.end(),
           std::inserter(differing, differing.end()));
+      for (auto it = differing.begin(); it != differing.end();)
+        it = in_memory(*it) ? std::next(it) : differing.erase(it);
       if (!std::all_of(differing.begin(), differing.end(), is_temporary))
         refusals.push_back(
           {constructt::scope,
@@ -109,4 +117,55 @@ localst::live_at(const goto_programt::instructiont &instruction) const
   static const std::set<irep_idt> none;
   const auto it = live.find(&instruction);
   return it == live.end() ? none : it->second;
+}
+
+bool localst::is_followed(const irep_idt &variable) const
+{
+  return in_memory(variable) || (annotated && !is_temporary(variable));
+}
+
+std::vector<irep_idt>
+localst::blocks_at(const goto_programt::instructiont &instruction) const
+{
+  std::vector<irep_idt> out;
+  for (const irep_idt &variable : live_at(instruction))
+    if (in_memory(variable))
+      out.push_back(variable);
+  return out;
+}
+
+std::vector<irep_idt>
+localst::visible_at(const goto_programt::instructiont &instruction) const
+{
+  std::vector<irep_idt> out;
+  const auto add = [&](const irep_idt &variable) {
+    const irep_idt &name = ns.lookup(variable)->name;
+    out.erase(
+      std::remove_if(
+        out.begin(),
+        out.end(),
+        [&](const irep_idt &outer) { return ns.lookup(outer)->name == name; }),
+      out.end());
+    out.push_back(variable);
+  };
+  for (const irep_idt &parameter : parameters)
+    if (!parameter.empty())
+      add(parameter);
+  const std::set<irep_idt> &in_scope = live_at(instruction);
+  for (const irep_idt &variable : declared)
+    if (in_scope.count(variable) && !is_temporary(variable))
+      add(variable);
+  return out;
+}
+
+bool localst::in_scope(
+  const std::vector<irep_idt> &variables,
+  const goto_programt::instructiont &instruction) const
+{
+  const std::set<irep_idt> &scope = live_at(instruction);
+  return std::all_of(
+    variables.begin(), variables.end(), [&](const irep_idt &variable) {
+      return scope.count(variable) ||
+             std::count(parameters.begin(), parameters.end(), variable);
+    });
 }

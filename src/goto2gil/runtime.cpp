@@ -19,6 +19,7 @@ const runtime_proct global = {"i__global", 3};
 
 const char *const null_action = "NULL";
 const char *const exit_name = "gil_exit";
+const char *const annotation_name = "__builtin_annot";
 
 namespace
 {
@@ -112,7 +113,8 @@ const std::string &prelude()
     "#define malloc gil_malloc\n"
     "#define realloc gil_realloc\n"
     "void gil_trap(void);\n"
-    "#define __builtin_trap() gil_trap()\n";
+    "#define __builtin_trap() gil_trap()\n"
+    "void __builtin_annot(const char *);\n";
   return text;
 }
 

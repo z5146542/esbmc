@@ -1,3 +1,4 @@
+#include <goto2gil/check.h>
 #include <goto2gil/translate.h>
 #include <irep2/irep2_utils.h>
 
@@ -76,6 +77,32 @@ void procedure_translatort::put_label(const std::string &label)
   pending_labels.push_back(label);
 }
 
+void procedure_translatort::put_labels(const instructiont &target)
+{
+  put_label(names.label_of(&target));
+  const auto begun = loops.find(&target);
+  if (begun == loops.end())
+    return;
+  std::vector<loopt> &nested = begun->second;
+  nested.back().label = names.label_of(&target);
+  for (auto inner = std::next(nested.rbegin()); inner != nested.rend(); ++inner)
+  {
+    inner->label = names.label();
+    put_label(inner->label);
+  }
+}
+
+std::string procedure_translatort::label_of_target(const instructiont &jump)
+{
+  const instructiont *target = &*jump.targets.front();
+  const auto begun = loops.find(target);
+  if (begun != loops.end())
+    for (const loopt &loop : begun->second)
+      if (loop.jump == &jump)
+        return loop.label;
+  return names.label_of(target);
+}
+
 void procedure_translatort::allocate(
   const std::string &variable,
   const gil::exprt &size)
@@ -124,6 +151,7 @@ gil::proct procedure_translatort::translate()
 {
   const auto &body = function.body.instructions;
   locationt here = body.front().location;
+  find_loops();
   refusing_at(here, [this] { parameters(); });
   // free() accepts NULL.
   for (const irep_idt &variable : locals.absent())
@@ -132,7 +160,7 @@ gil::proct procedure_translatort::translate()
   {
     // A return can jump to the end where no jump of the program does.
     if (it->is_target() || it->is_end_function())
-      put_label(names.label_of(&*it));
+      put_labels(*it);
     if (!it->location.get_line().empty())
       here = it->location;
     line = std::strtoul(here.get_line().as_string().c_str(), nullptr, 10);
@@ -140,6 +168,7 @@ gil::proct procedure_translatort::translate()
     refusing_at(
       here, [&] { translate(*it, next == body.end() ? nullptr : &*next); });
   }
+  finish_annotations();
   return std::move(proc);
 }
 
@@ -202,7 +231,7 @@ void procedure_translatort::translate(
   case DEAD:
   {
     const irep_idt &variable = to_code_dead2t(i.code).value;
-    if (!locals.live_at(i).count(variable))
+    if (!locals.has_block(variable, i))
       return;
     release(variable);
     if (locals.absent().count(variable))
@@ -228,7 +257,10 @@ void procedure_translatort::translate(
     return;
 
   case FUNCTION_CALL:
-    function_call(to_code_function_call2t(i.code));
+    if (is_annotation(i))
+      annotation(i);
+    else
+      function_call(to_code_function_call2t(i.code));
     return;
 
   case OTHER:
@@ -259,7 +291,7 @@ void procedure_translatort::translate(
       throw refusedt{constructt::instruction, "a jump to several places"};
     if (is_false(i.guard))
       return;
-    const std::string target = names.label_of(&*i.targets.front());
+    const std::string target = label_of_target(i);
     if (is_true(i.guard))
     {
       jump(target);
@@ -278,7 +310,7 @@ void procedure_translatort::translate(
 
     // The front end marks the end of the scopes that other jumps leave, but not
     // of those that a return does.
-    for (const irep_idt &variable : locals.live_at(i))
+    for (const irep_idt &variable : locals.blocks_at(i))
       release(variable);
 
     const instructiont &end = function.body.instructions.back();

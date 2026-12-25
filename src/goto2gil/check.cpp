@@ -81,6 +81,15 @@ bool has_body(const goto_functionst &functions, const irep_idt &id)
   return it != functions.function_map.end() && it->second.body_available;
 }
 
+bool is_annotation(const goto_programt::instructiont &instruction)
+{
+  static const irep_idt id = std::string("c:@F@") + runtime::annotation_name;
+  if (!instruction.is_function_call())
+    return false;
+  const expr2tc &callee = to_code_function_call2t(instruction.code).function;
+  return is_symbol2t(callee) && to_symbol2t(callee).thename == id;
+}
+
 std::vector<irep_idt> functions_reached(
   const goto_functionst &functions,
   const std::vector<irep_idt> &roots)
@@ -126,7 +135,7 @@ void check_calls(
 
   for (const auto &instruction : function.body.instructions)
   {
-    if (!instruction.is_function_call())
+    if (!instruction.is_function_call() || is_annotation(instruction))
       continue;
     const expr2tc &callee = to_code_function_call2t(instruction.code).function;
     if (!is_symbol2t(callee))

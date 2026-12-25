@@ -1,0 +1,11 @@
+CORE
+main.c
+
+^#begin_init_data\n\[\{"loc": "\$loc_string", "kind": "var", "name": "string"\}\]\n#end_init_data$
+:= "__builtin_annot"\("invariant: \\"s\\" \\\\ is bound\\n\\tand j", "[^" ]*main\.c:12", \{\{ \{\{ "n", "n", "value" \}\}, \{\{ "start", "start", "block" \}\}, \{\{ "out", "out", "value" \}\}, \{\{ "s", "s", "value" \}\}, \{\{ "seen", "seen", "block" \}\} \}\}, \{\{ "(l\d+)", \{\{ [^()]*\{\{ "seen", "seen", "block" \}\}, \{\{ "j", "j", "value" \}\} \}\}, \{\{ "s", "j" \}\} \}\}\);[\s\S]*^  \1: +t\d+ := "i__binops_cmp_lt"\(j, n\);[\s\S]*goto \1;
+"in the body", "[^" ]*main\.c:16", [^()]*\{\{ "j", "j", "value" \}\} \}\}, \{\{ \}\}\);
+"a branch follows", "[^" ]*main\.c:20", [^()]*\{\{ "seen", "seen", "block" \}\} \}\}, \{\{ \}\}\);
+"free changes it", [^()]*, \{\{ "n", "out" \}\} \}\}\);
+"no loop", "[^" ]*main\.c:28", [^()]*\}\}, \{\{ \}\}\);
+"not of the program", "[^" ]*main\.c:36", \{\{ \{\{ "p", "p", "block" \}\}, \{\{ "text", "text", "value" \}\} \}\}, \{\{ \}\}\);
+CHECK_EXIT 0

@@ -4,6 +4,8 @@ const char *construct_name(constructt construct)
 {
   switch (construct)
   {
+  case constructt::annotation:
+    return "annotation";
   case constructt::array:
     return "array";
   case constructt::assume_false:
@@ -63,14 +65,19 @@ refusedt undefined_function(const std::string &name)
     name + "() has no body, and the runtime has no procedure for it"};
 }
 
+std::string place(const locationt &location)
+{
+  std::string out = location.get_file().as_string();
+  if (!location.get_line().empty())
+    out += ":" + location.get_line().as_string();
+  return out;
+}
+
 std::string refusalt::text() const
 {
-  std::string place = location.get_file().as_string();
-  if (!location.get_line().empty())
-    place += ":" + location.get_line().as_string();
-  if (!place.empty())
-    place += ": ";
-  return place + "refused [" + construct_name(construct) + "]: " + detail;
+  const std::string where = place(location);
+  return (where.empty() ? "" : where + ": ") + "refused [" +
+         construct_name(construct) + "]: " + detail;
 }
 
 std::string text(const std::vector<refusalt> &refusals)

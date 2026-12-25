@@ -52,6 +52,10 @@ const runtime_proct *function(const std::string &name);
 /// What exit() is called after prelude()
 extern const char *const exit_name;
 
+/// The function whose calls are annotations, texts for Gillian. The prelude
+/// declares it, and it is no procedure of the runtime.
+extern const char *const annotation_name;
+
 /// C text to include before the program. The front end gives malloc, realloc,
 /// free, exit and __builtin_trap a meaning of its own, where the translation
 /// needs each to stay a call.

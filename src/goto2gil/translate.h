@@ -10,7 +10,7 @@
 #include <goto2gil/types.h>
 #include <goto-programs/goto_functions.h>
 
-#include <set>
+#include <map>
 #include <vector>
 
 /// The translation of one function. An expression becomes commands, appended to
@@ -67,6 +67,19 @@ private:
   std::vector<std::string> pending_labels;
   unsigned line = 0;
 
+  /// The jumps back to an instruction, in the order of the text. Each closes a
+  /// loop that begins there, the last one the outermost, and each loop has a
+  /// label of its own.
+  struct loopt
+  {
+    const instructiont *jump;
+    std::string label;
+  };
+  std::map<const instructiont *, std::vector<loopt>> loops;
+
+  /// The commands that the annotations have become, by instruction
+  std::map<const instructiont *, std::size_t> annotations;
+
   template <typename F>
   void refusing_at(const locationt &location, F &&translate);
 
@@ -82,6 +95,10 @@ private:
   void jump(const std::string &label);
   /// The next command gets @p label
   void put_label(const std::string &label);
+  /// The labels of @p target, a target of a jump
+  void put_labels(const instructiont &target);
+  /// The label that the jump @p jump goes to
+  std::string label_of_target(const instructiont &jump);
   /// A block for a local variable, which the GIL variable then points to
   void allocate(const std::string &variable, const gil::exprt &size);
   void allocate(const std::string &variable, const type2tc &type);
@@ -134,6 +151,19 @@ private:
     const code_function_call2t &call,
     std::vector<gil::exprt> arguments);
   void statement(const expr2tc &code);
+
+  // annotations.cpp
+  void find_loops();
+  /// "__builtin_annot"(text, file and line, the variables visible there, the
+  /// loop that follows), a call that no procedure answers: Gillian replaces it
+  void annotation(const instructiont &i);
+  /// {{ name in C, GIL variable, "value" or "block" }} of each variable
+  gil::exprt visible(const instructiont &at);
+  /// Tells each annotation of the loop that follows it in its block, with no
+  /// branch and no place to jump to between: {{ label, the variables visible at
+  /// the loop's start, those of them that the loop assigns }}
+  void finish_annotations();
+  gil::exprt loop(const instructiont &head);
 };
 
 #endif

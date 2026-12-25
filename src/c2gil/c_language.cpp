@@ -17,6 +17,7 @@ CC_DIAGNOSTIC_POP()
 
 #include <algorithm>
 #include <memory>
+#include <set>
 
 namespace
 {
@@ -268,7 +269,10 @@ public:
     id = name(function);
     const bool go_on = RecursiveASTVisitor::TraverseFunctionDecl(function);
     if (function->isThisDeclarationADefinition())
+    {
       find_jumps_back();
+      find_hidden();
+    }
     id = outer;
     return go_on;
   }
@@ -361,6 +365,23 @@ public:
       !llvm::isa<clang::FunctionDecl>(declaration) &&
       !(variable && variable->hasGlobalStorage()))
       attributes(*declaration, declaration->getLocation());
+
+    // For clang, what a block declares as extern belongs to the file.
+    const clang::DeclContext *in = declaration->getLexicalDeclContext();
+    while (in && !in->isFunctionOrMethod())
+      in = in->getLexicalParent();
+    const auto *function = llvm::dyn_cast_or_null<clang::FunctionDecl>(in);
+    if (function && function->isThisDeclarationADefinition())
+    {
+      if (variable && variable->hasLocalStorage())
+        own_names.insert(variable->getName().str());
+      else if (
+        variable || llvm::isa<
+                      clang::EnumConstantDecl,
+                      clang::FunctionDecl,
+                      clang::TypedefNameDecl>(declaration))
+        other_names.push_back(llvm::cast<clang::NamedDecl>(declaration));
+    }
     return true;
   }
 
@@ -381,7 +402,9 @@ public:
     if (function->hasBody())
       return true;
     attributes(*function->getMostRecentDecl(), use->getLocation());
-    if (
+    if (name == runtime::annotation_name)
+      annotated = true;
+    else if (
       !is_answered(*function) && name != runtime::exit_name &&
       !runtime::function(name))
       refuse(undefined_function(name), use->getLocation());
@@ -517,6 +540,9 @@ private:
   std::vector<variablet> variables;
   std::vector<jumpt> jumps;
   std::map<const clang::LabelDecl *, unsigned> labels;
+  bool annotated = false;
+  std::set<std::string> own_names; // of the variables of each call
+  std::vector<const clang::NamedDecl *> other_names;
 
   template <typename traverset>
   bool in_block(const traverset &traverse)
@@ -548,6 +574,22 @@ private:
     variables.clear();
     jumps.clear();
     labels.clear();
+  }
+
+  // An annotation gets the variables that the program shows at its place. The
+  // program does not show that another name hides one of them.
+  void find_hidden()
+  {
+    for (const clang::NamedDecl *other : other_names)
+      if (annotated && own_names.count(other->getName().str()))
+        refuse(
+          {constructt::annotation,
+           "a function with an annotation, where " + other->getName().str() +
+             " is a variable and also something else"},
+          other->getLocation());
+    annotated = false;
+    own_names.clear();
+    other_names.clear();
   }
 
   /// The front end's name for a function or a variable

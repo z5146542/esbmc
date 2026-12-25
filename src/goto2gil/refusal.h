@@ -11,6 +11,7 @@
 /// these by its name (construct_name()) and its line, not for a text.
 enum class constructt
 {
+  annotation,
   array,
   assume_false,
   attribute,
@@ -49,6 +50,9 @@ struct refusalt
   /// file:line: refused [construct]: detail
   std::string text() const;
 };
+
+/// file:line, or what of it is known
+std::string place(const locationt &location);
 
 /// The texts of @p refusals, one on each line
 std::string text(const std::vector<refusalt> &refusals);

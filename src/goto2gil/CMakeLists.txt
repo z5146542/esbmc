@@ -1,4 +1,4 @@
-add_library(goto2gil goto2gil.cpp check.cpp expressions.cpp gil.cpp
+add_library(goto2gil goto2gil.cpp annotations.cpp check.cpp expressions.cpp gil.cpp
                      globals.cpp instructions.cpp locals.cpp names.cpp
                      print.cpp refusal.cpp runtime.cpp types.cpp)
 

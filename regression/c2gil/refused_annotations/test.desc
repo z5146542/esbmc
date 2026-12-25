@@ -1,0 +1,11 @@
+CORE
+main.c
+
+main\.c:5: refused \[annotation\]: an annotation whose text is no plain string literal$
+main\.c:6: refused \[annotation\]
+main\.c:14: refused \[annotation\]: a function with an annotation, where n is a variable and also something else$
+main\.c:20: refused \[annotation\]
+main\.c:24: refused \[annotation\]
+main\.c:32: refused \[annotation\]
+\A(?:[^\n]*(?:warning|note|\|)[^\n]*\n)*(?:[^\n]*refused \[annotation\][^\n]*\n?){6}\Z
+CHECK_EXIT 1

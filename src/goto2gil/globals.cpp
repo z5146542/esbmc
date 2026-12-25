@@ -1,3 +1,4 @@
+#include <goto2gil/check.h>
 #include <goto2gil/globals.h>
 #include <goto2gil/names.h>
 #include <irep2/irep2_utils.h>
@@ -32,6 +33,8 @@ globalst::globalst(
     for (const auto &instruction :
          functions.function_map.at(id).body.instructions)
     {
+      if (is_annotation(instruction))
+        continue; // its text is no object of the program
       collect(instruction.code, instruction);
       collect(instruction.guard, instruction);
     }

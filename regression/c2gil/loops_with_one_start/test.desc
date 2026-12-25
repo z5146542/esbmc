@@ -1,0 +1,6 @@
+CORE
+main.c
+
+^proc nested\(a, b\) \{[\s\S]*?"of the outer loop", [^()]*\{\{ "(l\d+)", [^()]*\{\{ "s" \}\} \}\}\);[\s\S]*?^  \1: +skip;\n  (l\d+): +t\d+ := "i__binops_cmp_lt"\(s, b\);[\s\S]*?goto \2;[\s\S]*?goto \[t\d+\] \1 l\d+;[\s\S]*?^\};
+^proc with_goto\(a, b\) \{[\s\S]*?^  (l\d+): +skip;\n  (l\d+): +t\d+ := "i__binops_cmp_lt"\(s, b\);[\s\S]*?goto \2;[\s\S]*?goto \[t\d+\] \1 l\d+;[\s\S]*?^\};
+CHECK_EXIT 0

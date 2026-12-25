@@ -15,9 +15,16 @@ std::string quoted(const std::string &s)
   std::string out = "\"";
   for (char c : s)
   {
-    if (c == '"' || c == '\\')
-      out += '\\';
-    out += c;
+    if (c == '\n')
+      out += "\\n";
+    else if (c == '\t')
+      out += "\\t";
+    else
+    {
+      if (c == '"' || c == '\\')
+        out += '\\';
+      out += c;
+    }
   }
   return out + "\"";
 }
@@ -60,7 +67,7 @@ std::string text(const exprt &e)
   case exprt::kindt::variable:
     return e.text;
   case exprt::kindt::list:
-    return "{{ " + separated(e.operands) + " }}";
+    return e.operands.empty() ? "{{ }}" : "{{ " + separated(e.operands) + " }}";
   case exprt::kindt::logical_not:
     return "(not " + text(e.operands[0]) + ")";
   case exprt::kindt::conjunction:

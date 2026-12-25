@@ -10,6 +10,9 @@
 
 bool has_body(const goto_functionst &functions, const irep_idt &id);
 
+/// Whether @p instruction is __builtin_annot("TEXT"), a text for Gillian
+bool is_annotation(const goto_programt::instructiont &instruction);
+
 /// @p roots, which have a body each, and after them the functions with a body
 /// that they can reach through calls
 std::vector<irep_idt> functions_reached(

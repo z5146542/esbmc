@@ -23,6 +23,22 @@ variables. `--all-functions` is for proofs of one function at a time:
   reasons, and the others are kept. The status is then 2. A constructor, or
   anything else that is refused outside the functions, still refuses the file.
 
+`__builtin_annot("TEXT")` is an annotation for Gillian, such as a loop's
+invariant. The program needs no declaration for it, and `TEXT` is a string
+literal. The call stays at its place, for Gillian to replace, and has four
+arguments:
+
+1. The text, which `c2gil` does not look into.
+2. The file and the line, `"program.c:12"`.
+3. The variables that a name in C means there, each with its name in C, its GIL
+   variable, and `"value"`, or `"block"` if the GIL variable points to a block
+   of memory with the value.
+4. The loop that follows in the same block, if no branch is between: the label
+   that it begins with, the variables visible there, and the GIL variables among
+   them that the loop assigns. Otherwise this is empty.
+
+Two loops never begin with one label.
+
 ## Build and install
 
 This needs Linux on x86-64, 5 GB of disk to build in and 2 GB for the archives.
