@@ -13,6 +13,8 @@
 #include <util/config/config.h>
 #include <util/config/parseoptions.h>
 
+#include <boost/filesystem.hpp>
+
 #include <algorithm>
 #include <csignal>
 #include <cstdlib>
@@ -139,6 +141,7 @@ private:
     if (config.set(cmdline))
       return 1;
     config.options.cmdline(cmdline);
+    set_sysroot();
     set_verbosity_msg(VerbosityLevel::Error);
     if (parse(cmdline) || typecheck() || final())
       return 1;
@@ -151,6 +154,22 @@ private:
       return 0;
     }
     return translate(functions);
+  }
+
+  /// The headers of the C library are looked for beside the running program,
+  /// so that an installation can be moved. Without them there, the front end
+  /// takes the directory that the build was configured with.
+  static void set_sysroot()
+  {
+    boost::system::error_code error;
+    const boost::filesystem::path program =
+      boost::filesystem::read_symlink("/proc/self/exe", error);
+    if (error)
+      return;
+    const boost::filesystem::path sysroot =
+      program.parent_path().parent_path() / "share" / "c2gil" / "sysroot";
+    if (boost::filesystem::is_directory(sysroot, error))
+      config.options.set_option("sysroot", sysroot.string());
   }
 
   static void list_runtime()

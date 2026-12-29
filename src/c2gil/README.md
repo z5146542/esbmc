@@ -62,6 +62,10 @@ Two loops never begin with one label.
 
 ## Build and install
 
+The [releases](https://github.com/z5146542/esbmc/releases) of this repository have
+the program ready to run, for Linux on x86-64: unpack the archive and put its
+`bin/` on `PATH`. The rest of this section is for a build from the sources.
+
 This needs Linux on x86-64, 5 GB of disk to build in and 2 GB for the archives.
 
 1. The system's packages. On Fedora:
@@ -99,10 +103,12 @@ immer.
 
 - Four compiles run at once, and one can take 1.8 GB of memory. `JOBS=2` before
   the command runs two.
-- The compiler looks for the headers where they were installed. To move it,
-  install it again.
+- The compiler looks for the headers in `../share/c2gil/sysroot`, from where the
+  program is. The two directories can be moved together.
 - It uses the system's Boost. If an upgrade of the system replaces Boost, install
-  it again.
+  it again. A program that needs no library of the system is built with
+  `-DBUILD_STATIC=On` after the directories, on Ubuntu 24.04 with `libbz2-dev`,
+  `liblzma-dev` and `libzstd-dev` too.
 
 ## Tests
 
